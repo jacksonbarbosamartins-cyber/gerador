@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,15 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
-
+from io import BytesIO
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.lib import colors
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,52 +25,589 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
+# Create the main app
+app = FastAPI(title="Sistema de Folha de Pagamento")
 api_router = APIRouter(prefix="/api")
 
+# ============ TABELAS DE IMPOSTOS ============
+INSS_BRACKETS = [
+    (1518.00, 0.075),
+    (2793.88, 0.09),
+    (4190.83, 0.12),
+    (8157.41, 0.14),
+]
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+IR_TABLE = [
+    (0.00, 2428.80, 0.0, 0.0),
+    (2428.81, 2826.65, 0.075, 182.16),
+    (2826.66, 3751.05, 0.15, 394.16),
+    (3751.06, 4664.68, 0.225, 675.49),
+    (4664.69, float('inf'), 0.275, 908.73),
+]
+
+DEPENDENT_DEDUCTION = 189.59
+
+# ============ MODELS ============
+class Employee(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    name: str
+    cpf: Optional[str] = None
+    role: Optional[str] = None
+    admission: Optional[str] = None
+    salary_bruto: float = 0.0
+    dependents: int = 0
+    benefits: float = 0.0
+    other_deductions: float = 0.0
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class EmployeeCreate(BaseModel):
+    name: str
+    cpf: Optional[str] = None
+    role: Optional[str] = None
+    admission: Optional[str] = None
+    salary_bruto: float = 0.0
+    dependents: int = 0
+    benefits: float = 0.0
+    other_deductions: float = 0.0
 
-# Add your routes to the router instead of directly to app
+class Service(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    description: str
+    value: float
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class ServiceCreate(BaseModel):
+    description: str
+    value: float
+
+class Product(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    description: str
+    quantity: int = 0
+    unit_value: float = 0.0
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class ProductCreate(BaseModel):
+    description: str
+    quantity: int = 0
+    unit_value: float = 0.0
+
+class Sale(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    kind: str  # "Produto" ou "Serviço"
+    ref_id: str
+    qty: int = 1
+    total: float
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class SaleCreate(BaseModel):
+    kind: str
+    ref_id: str
+    qty: int = 1
+    total: float
+
+class Cost(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    description: str
+    amount: float
+    kind: str  # "Direct" ou "Indirect"
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class CostCreate(BaseModel):
+    description: str
+    amount: float
+    kind: str
+
+class ServiceCost(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    service_id: str
+    cost_id: str
+    portion: float
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class ServiceCostCreate(BaseModel):
+    service_id: str
+    cost_id: str
+    portion: float
+
+class Config(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    iva_rate: float = 0.12
+    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class ConfigUpdate(BaseModel):
+    iva_rate: float
+
+# ============ FUNÇÕES AUXILIARES ============
+def calc_inss(salary: float) -> tuple:
+    total = 0.0
+    prev = 0.0
+    details = []
+    for limit, rate in INSS_BRACKETS:
+        if salary > prev:
+            taxable = min(limit - prev, max(0.0, salary - prev))
+            amount = round(taxable * rate, 2)
+            details.append({"from": prev, "to": limit, "rate": rate, "taxable": taxable, "amount": amount})
+            total += amount
+            prev = limit
+        else:
+            break
+    return round(total, 2), details
+
+def calc_irrf(salary: float, inss: float, other_deductions: float, dependents: int) -> tuple:
+    base = salary - inss - other_deductions - dependents * DEPENDENT_DEDUCTION
+    base = round(max(base, 0.0), 2)
+    for low, high, rate, parcela in IR_TABLE:
+        if low <= base <= high:
+            ir = round(max(base * rate - parcela, 0.0), 2)
+            return ir, rate, parcela, base
+    return 0.0, 0.0, 0.0, base
+
+def money(v: float) -> str:
+    try:
+        return f"R$ {v:,.2f}".replace(',', 'TEMP').replace('.', ',').replace('TEMP', '.')
+    except:
+        return "R$ 0,00"
+
+def generate_holerite_pdf(emp: dict) -> BytesIO:
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=12*mm, leftMargin=12*mm, topMargin=12*mm, bottomMargin=12*mm)
+    elems = []
+    
+    title_style = ParagraphStyle('title', fontSize=14, alignment=1, textColor=colors.HexColor("#0B5FFF"))
+    elems.append(Paragraph("HOLERITE - Folha de Pagamento", title_style))
+    elems.append(Spacer(1, 6))
+    
+    info = [
+        ["Funcionário:", emp.get('name', ''), "CPF:", emp.get('cpf', '') or ""],
+        ["Cargo:", emp.get('role', '') or "", "Admissão:", emp.get('admission', '') or ""]
+    ]
+    elems.append(Table(info, colWidths=[40*mm, 70*mm, 25*mm, 40*mm]))
+    elems.append(Spacer(1, 8))
+    
+    salary = float(emp.get('salary_bruto', 0.0))
+    other = float(emp.get('other_deductions', 0.0))
+    dependents = int(emp.get('dependents', 0))
+    
+    inss_total, _ = calc_inss(salary)
+    ir_total, ir_rate, ir_parcela, base_ir = calc_irrf(salary, inss_total, other, dependents)
+    liquido = round(salary - (inss_total + ir_total + other), 2)
+    
+    rows = [["Descrição", "Proventos", "Descontos"],
+            ["Salário Base", money(salary), ""]]
+    
+    if inss_total > 0:
+        rows.append(["INSS (total calculado)", "", money(inss_total)])
+    if ir_total > 0:
+        rows.append([f"IRRF ({int(ir_rate*100)}%)", "", money(ir_total)])
+        rows.append(["Parcela a deduzir (IRRF)", "", money(ir_parcela)])
+    if other > 0:
+        rows.append(["Outras deduções", "", money(other)])
+    
+    rows.append(["Total Descontos", "", money(round(inss_total + ir_total + other, 2))])
+    rows.append(["Salário Líquido", money(liquido), ""])
+    
+    t = Table(rows, colWidths=[90*mm, 45*mm, 45*mm])
+    style = TableStyle([
+        ("BACKGROUND", (0, 0), (2, 0), colors.HexColor("#0B5FFF")),
+        ("TEXTCOLOR", (0, 0), (2, 0), colors.white),
+        ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#DDDDDD"))
+    ])
+    t.setStyle(style)
+    elems.append(t)
+    
+    doc.build(elems)
+    buffer.seek(0)
+    return buffer
+
+def generate_dre_pdf(dre_dict: dict, period_label: str = "Período") -> BytesIO:
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=12*mm, leftMargin=12*mm, topMargin=12*mm, bottomMargin=12*mm)
+    elems = []
+    
+    title_style = ParagraphStyle('title', fontSize=13, alignment=1, textColor=colors.HexColor("#063A7A"))
+    elems.append(Paragraph("DRE - DEMONSTRAÇÃO DO RESULTADO DO EXERCÍCIO (LUCRO REAL)", title_style))
+    elems.append(Spacer(1, 6))
+    elems.append(Paragraph(f"<b>Período:</b> {period_label}", getSampleStyleSheet()['Normal']))
+    elems.append(Spacer(1, 8))
+    
+    rows = [[Paragraph("Item", ParagraphStyle('h', fontSize=9, textColor=colors.white)), 
+             Paragraph("Valor", ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=2))]]
+    
+    for k, v in dre_dict.items():
+        if "Lucro" in k:
+            rows.append([Paragraph(k, getSampleStyleSheet()['Normal']), 
+                        Paragraph(money(v), ParagraphStyle('n', alignment=2, textColor=colors.green))])
+        else:
+            rows.append([Paragraph(k, getSampleStyleSheet()['Normal']), 
+                        Paragraph(money(v), ParagraphStyle('n', alignment=2))])
+    
+    t = Table(rows, colWidths=[120*mm, 50*mm])
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#063A7A")),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#DDDDDD")),
+        ("ALIGN", (1, 1), (-1, -1), "RIGHT")
+    ]))
+    elems.append(t)
+    elems.append(Spacer(1, 12))
+    elems.append(Paragraph("<i>Observações:</i> IRPJ 15% + adicional 10% (sobre parcela excedente) e CSLL 9% calculados automaticamente.", 
+                          getSampleStyleSheet()['Italic']))
+    
+    doc.build(elems)
+    buffer.seek(0)
+    return buffer
+
+# ============ ENDPOINTS ============
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Sistema de Folha de Pagamento API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+# --- Employees ---
+@api_router.post("/employees", response_model=Employee)
+async def create_employee(input: EmployeeCreate):
+    emp = Employee(**input.model_dump())
+    doc = emp.model_dump()
+    await db.employees.insert_one(doc)
+    return emp
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.get("/employees", response_model=List[Employee])
+async def get_employees():
+    employees = await db.employees.find({}, {"_id": 0}).to_list(1000)
+    return employees
+
+@api_router.get("/employees/{emp_id}", response_model=Employee)
+async def get_employee(emp_id: str):
+    emp = await db.employees.find_one({"id": emp_id}, {"_id": 0})
+    if not emp:
+        raise HTTPException(status_code=404, detail="Funcionário não encontrado")
+    return emp
+
+@api_router.put("/employees/{emp_id}", response_model=Employee)
+async def update_employee(emp_id: str, input: EmployeeCreate):
+    result = await db.employees.update_one(
+        {"id": emp_id},
+        {"$set": input.model_dump()}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Funcionário não encontrado")
+    return await get_employee(emp_id)
+
+@api_router.delete("/employees/{emp_id}")
+async def delete_employee(emp_id: str):
+    result = await db.employees.delete_one({"id": emp_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Funcionário não encontrado")
+    return {"message": "Funcionário deletado"}
+
+# --- Services ---
+@api_router.post("/services", response_model=Service)
+async def create_service(input: ServiceCreate):
+    srv = Service(**input.model_dump())
+    doc = srv.model_dump()
+    await db.services.insert_one(doc)
+    return srv
+
+@api_router.get("/services", response_model=List[Service])
+async def get_services():
+    services = await db.services.find({}, {"_id": 0}).to_list(1000)
+    return services
+
+@api_router.delete("/services/{srv_id}")
+async def delete_service(srv_id: str):
+    result = await db.services.delete_one({"id": srv_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Serviço não encontrado")
+    return {"message": "Serviço deletado"}
+
+# --- Products ---
+@api_router.post("/products", response_model=Product)
+async def create_product(input: ProductCreate):
+    prod = Product(**input.model_dump())
+    doc = prod.model_dump()
+    await db.products.insert_one(doc)
+    return prod
+
+@api_router.get("/products", response_model=List[Product])
+async def get_products():
+    products = await db.products.find({}, {"_id": 0}).to_list(1000)
+    return products
+
+@api_router.delete("/products/{prod_id}")
+async def delete_product(prod_id: str):
+    result = await db.products.delete_one({"id": prod_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Produto não encontrado")
+    return {"message": "Produto deletado"}
+
+# --- Sales ---
+@api_router.post("/sales", response_model=Sale)
+async def create_sale(input: SaleCreate):
+    sale = Sale(**input.model_dump())
+    doc = sale.model_dump()
+    await db.sales.insert_one(doc)
+    return sale
+
+@api_router.get("/sales", response_model=List[Sale])
+async def get_sales():
+    sales = await db.sales.find({}, {"_id": 0}).to_list(1000)
+    return sales
+
+# --- Costs ---
+@api_router.post("/costs", response_model=Cost)
+async def create_cost(input: CostCreate):
+    cost = Cost(**input.model_dump())
+    doc = cost.model_dump()
+    await db.costs.insert_one(doc)
+    return cost
+
+@api_router.get("/costs", response_model=List[Cost])
+async def get_costs():
+    costs = await db.costs.find({}, {"_id": 0}).to_list(1000)
+    return costs
+
+@api_router.delete("/costs/{cost_id}")
+async def delete_cost(cost_id: str):
+    result = await db.costs.delete_one({"id": cost_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Custo não encontrado")
+    return {"message": "Custo deletado"}
+
+# --- Service Costs ---
+@api_router.post("/service-costs", response_model=ServiceCost)
+async def create_service_cost(input: ServiceCostCreate):
+    sc = ServiceCost(**input.model_dump())
+    doc = sc.model_dump()
+    await db.service_costs.insert_one(doc)
+    return sc
+
+@api_router.get("/service-costs/{service_id}", response_model=List[Dict[str, Any]])
+async def get_service_costs(service_id: str):
+    service_costs = await db.service_costs.find({"service_id": service_id}, {"_id": 0}).to_list(1000)
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    # Enriquecer com informações de serviço e custo
+    result = []
+    for sc in service_costs:
+        service = await db.services.find_one({"id": sc["service_id"]}, {"_id": 0})
+        cost = await db.costs.find_one({"id": sc["cost_id"]}, {"_id": 0})
+        result.append({
+            **sc,
+            "service_description": service.get("description") if service else "",
+            "cost_description": cost.get("description") if cost else ""
+        })
+    return result
+
+# --- Config ---
+@api_router.get("/config", response_model=Config)
+async def get_config():
+    config = await db.config.find_one({}, {"_id": 0})
+    if not config:
+        # Criar config padrão
+        default_config = Config()
+        await db.config.insert_one(default_config.model_dump())
+        return default_config
+    return config
+
+@api_router.put("/config", response_model=Config)
+async def update_config(input: ConfigUpdate):
+    config = await get_config()
+    await db.config.update_one(
+        {"id": config.id},
+        {"$set": {"iva_rate": input.iva_rate, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    return await get_config()
+
+# --- Cálculos ---
+@api_router.get("/calculate/payroll/{emp_id}")
+async def calculate_payroll(emp_id: str):
+    emp = await db.employees.find_one({"id": emp_id}, {"_id": 0})
+    if not emp:
+        raise HTTPException(status_code=404, detail="Funcionário não encontrado")
     
-    return status_checks
+    salary = float(emp.get('salary_bruto', 0.0))
+    other = float(emp.get('other_deductions', 0.0))
+    dependents = int(emp.get('dependents', 0))
+    
+    inss_total, inss_details = calc_inss(salary)
+    ir_total, ir_rate, ir_parcela, base_ir = calc_irrf(salary, inss_total, other, dependents)
+    liquido = round(salary - (inss_total + ir_total + other), 2)
+    
+    return {
+        "employee": emp,
+        "salary_bruto": salary,
+        "inss_total": inss_total,
+        "inss_details": inss_details,
+        "ir_total": ir_total,
+        "ir_rate": ir_rate,
+        "ir_parcela": ir_parcela,
+        "base_ir": base_ir,
+        "other_deductions": other,
+        "total_deductions": round(inss_total + ir_total + other, 2),
+        "salary_liquido": liquido
+    }
+
+# --- PDFs ---
+@api_router.get("/pdf/holerite/{emp_id}")
+async def download_holerite(emp_id: str):
+    emp = await db.employees.find_one({"id": emp_id}, {"_id": 0})
+    if not emp:
+        raise HTTPException(status_code=404, detail="Funcionário não encontrado")
+    
+    pdf_buffer = generate_holerite_pdf(emp)
+    
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=holerite_{emp['name'].replace(' ', '_')}.pdf"}
+    )
+
+@api_router.get("/pdf/dre")
+async def download_dre():
+    config = await get_config()
+    iva_rate = config.iva_rate
+    
+    # Calcular receitas
+    sales = await db.sales.find({}, {"_id": 0}).to_list(1000)
+    receita_produtos = sum([s['total'] for s in sales if s['kind'] == 'Produto'])
+    receita_servicos = sum([s['total'] for s in sales if s['kind'] == 'Serviço'])
+    receita_bruta = receita_produtos + receita_servicos
+    
+    # Calcular impostos
+    iva = round(receita_bruta * iva_rate, 2)
+    deducoes = iva
+    
+    # Calcular custos
+    costs = await db.costs.find({}, {"_id": 0}).to_list(1000)
+    cpv = sum([c['amount'] for c in costs if c['kind'] == 'Direct'])
+    despesas = sum([c['amount'] for c in costs if c['kind'] == 'Indirect'])
+    
+    # Folha de pagamento
+    employees = await db.employees.find({}, {"_id": 0}).to_list(1000)
+    folha = sum([e['salary_bruto'] + e.get('benefits', 0) for e in employees])
+    
+    receita_liquida = receita_bruta - deducoes
+    lucro_operacional = round(receita_liquida - cpv - despesas - folha, 2)
+    
+    # Calcular IRPJ e CSLL
+    if lucro_operacional > 0:
+        irpj = round(lucro_operacional * 0.15, 2)
+        adicional_irpj = round(max(0.0, (lucro_operacional - 20000.0) * 0.10), 2)
+        csll = round(lucro_operacional * 0.09, 2)
+    else:
+        irpj = adicional_irpj = csll = 0.0
+    
+    lucro_liquido = round(lucro_operacional - irpj - adicional_irpj - csll, 2)
+    
+    dre_dict = {
+        "Receita Bruta": receita_bruta,
+        "(-) IVA (simulado)": iva,
+        "Receita Líquida": receita_liquida,
+        "(-) CPV": cpv,
+        "(-) Despesas Operacionais (inclui folha)": (despesas + folha),
+        "Lucro Operacional": lucro_operacional,
+        "(-) IRPJ (15%)": irpj,
+        "(-) Adicional IRPJ (10%)": adicional_irpj,
+        "(-) CSLL (9%)": csll,
+        "Lucro Líquido (Real)": lucro_liquido
+    }
+    
+    pdf_buffer = generate_dre_pdf(dre_dict, period_label=datetime.now().strftime("%B %Y"))
+    
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": "attachment; filename=DRE_Lucro_Real.pdf"}
+    )
+
+# --- DRE (dados) ---
+@api_router.get("/dre")
+async def get_dre():
+    config = await get_config()
+    iva_rate = config.iva_rate
+    
+    # Calcular receitas
+    sales = await db.sales.find({}, {"_id": 0}).to_list(1000)
+    receita_produtos = sum([s['total'] for s in sales if s['kind'] == 'Produto'])
+    receita_servicos = sum([s['total'] for s in sales if s['kind'] == 'Serviço'])
+    receita_bruta = receita_produtos + receita_servicos
+    
+    # Calcular impostos
+    iva = round(receita_bruta * iva_rate, 2)
+    deducoes = iva
+    
+    # Calcular custos
+    costs = await db.costs.find({}, {"_id": 0}).to_list(1000)
+    cpv = sum([c['amount'] for c in costs if c['kind'] == 'Direct'])
+    despesas = sum([c['amount'] for c in costs if c['kind'] == 'Indirect'])
+    
+    # Folha de pagamento
+    employees = await db.employees.find({}, {"_id": 0}).to_list(1000)
+    folha = sum([e['salary_bruto'] + e.get('benefits', 0) for e in employees])
+    
+    receita_liquida = receita_bruta - deducoes
+    lucro_operacional = round(receita_liquida - cpv - despesas - folha, 2)
+    
+    # Calcular IRPJ e CSLL
+    if lucro_operacional > 0:
+        irpj = round(lucro_operacional * 0.15, 2)
+        adicional_irpj = round(max(0.0, (lucro_operacional - 20000.0) * 0.10), 2)
+        csll = round(lucro_operacional * 0.09, 2)
+    else:
+        irpj = adicional_irpj = csll = 0.0
+    
+    lucro_liquido = round(lucro_operacional - irpj - adicional_irpj - csll, 2)
+    
+    return {
+        "receita_bruta": receita_bruta,
+        "iva": iva,
+        "receita_liquida": receita_liquida,
+        "cpv": cpv,
+        "despesas_operacionais": despesas + folha,
+        "lucro_operacional": lucro_operacional,
+        "irpj": irpj,
+        "adicional_irpj": adicional_irpj,
+        "csll": csll,
+        "lucro_liquido": lucro_liquido
+    }
+
+# --- Indicadores ---
+@api_router.get("/indicators")
+async def get_indicators():
+    config = await get_config()
+    iva_rate = config.iva_rate
+    
+    # Receitas
+    sales = await db.sales.find({}, {"_id": 0}).to_list(1000)
+    receita = sum([s['total'] for s in sales])
+    
+    # Custos
+    costs = await db.costs.find({}, {"_id": 0}).to_list(1000)
+    custos = sum([c['amount'] for c in costs])
+    
+    # Impostos
+    impostos = round(receita * iva_rate, 2)
+    
+    # Lucro
+    lucro = receita - custos - impostos
+    margem = (lucro / receita * 100) if receita > 0 else 0.0
+    
+    # Contadores
+    employees_count = await db.employees.count_documents({})
+    services_count = await db.services.count_documents({})
+    products_count = await db.products.count_documents({})
+    
+    return {
+        "receita": receita,
+        "custos": custos,
+        "impostos": impostos,
+        "lucro": lucro,
+        "margem": round(margem, 2),
+        "employees_count": employees_count,
+        "services_count": services_count,
+        "products_count": products_count,
+        "sales_data": sales
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
