@@ -1,74 +1,98 @@
-import axios from 'axios';
+import axios from "axios";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+// ✅ Garante URL backend válida e evita undefined
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || "http://localhost:8000";
 const API = `${BACKEND_URL}/api`;
 
+// ✅ Cria uma instância padrão do axios com interceptors e timeout
+const axiosInstance = axios.create({
+  baseURL: API,
+  timeout: 10000,
+  headers: { "Content-Type": "application/json" },
+});
+
+// ✅ Log automático de erros no console (melhor que “Script error” silencioso)
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    console.error("❌ API Error:", error?.response?.status, error?.response?.data || error.message);
+    return Promise.reject(error);
+  }
+);
+
+// ======================
+// API METHODS
+// ======================
 export const api = {
   // Employees
-  getEmployees: () => axios.get(`${API}/employees`),
-  createEmployee: (data) => axios.post(`${API}/employees`, data),
-  updateEmployee: (id, data) => axios.put(`${API}/employees/${id}`, data),
-  deleteEmployee: (id) => axios.delete(`${API}/employees/${id}`),
-  getEmployee: (id) => axios.get(`${API}/employees/${id}`),
+  getEmployees: () => axiosInstance.get("/employees"),
+  createEmployee: (data) => axiosInstance.post("/employees", data),
+  updateEmployee: (id, data) => axiosInstance.put(`/employees/${id}`, data),
+  deleteEmployee: (id) => axiosInstance.delete(`/employees/${id}`),
+  getEmployee: (id) => axiosInstance.get(`/employees/${id}`),
 
   // Services
-  getServices: () => axios.get(`${API}/services`),
-  createService: (data) => axios.post(`${API}/services`, data),
-  deleteService: (id) => axios.delete(`${API}/services/${id}`),
+  getServices: () => axiosInstance.get("/services"),
+  createService: (data) => axiosInstance.post("/services", data),
+  deleteService: (id) => axiosInstance.delete(`/services/${id}`),
 
   // Products
-  getProducts: () => axios.get(`${API}/products`),
-  createProduct: (data) => axios.post(`${API}/products`, data),
-  deleteProduct: (id) => axios.delete(`${API}/products/${id}`),
+  getProducts: () => axiosInstance.get("/products"),
+  createProduct: (data) => axiosInstance.post("/products", data),
+  deleteProduct: (id) => axiosInstance.delete(`/products/${id}`),
 
   // Sales
-  getSales: () => axios.get(`${API}/sales`),
-  createSale: (data) => axios.post(`${API}/sales`, data),
+  getSales: () => axiosInstance.get("/sales"),
+  createSale: (data) => axiosInstance.post("/sales", data),
 
   // Costs
-  getCosts: () => axios.get(`${API}/costs`),
-  createCost: (data) => axios.post(`${API}/costs`, data),
-  deleteCost: (id) => axios.delete(`${API}/costs/${id}`),
+  getCosts: () => axiosInstance.get("/costs"),
+  createCost: (data) => axiosInstance.post("/costs", data),
+  deleteCost: (id) => axiosInstance.delete(`/costs/${id}`),
 
   // Service Costs
-  getServiceCosts: (serviceId) => axios.get(`${API}/service-costs/${serviceId}`),
-  createServiceCost: (data) => axios.post(`${API}/service-costs`, data),
+  getServiceCosts: (serviceId) => axiosInstance.get(`/service-costs/${serviceId}`),
+  createServiceCost: (data) => axiosInstance.post("/service-costs", data),
 
   // Config
-  getConfig: () => axios.get(`${API}/config`),
-  updateConfig: (data) => axios.put(`${API}/config`, data),
+  getConfig: () => axiosInstance.get("/config"),
+  updateConfig: (data) => axiosInstance.put("/config", data),
 
   // Calculations
-  calculatePayroll: (empId) => axios.get(`${API}/calculate/payroll/${empId}`),
+  calculatePayroll: (empId) => axiosInstance.get(`/calculate/payroll/${empId}`),
 
   // PDFs
-  downloadHolerite: (empId) => axios.get(`${API}/pdf/holerite/${empId}`, { responseType: 'blob' }),
-  downloadDRE: () => axios.get(`${API}/pdf/dre`, { responseType: 'blob' }),
+  downloadHolerite: (empId) =>
+    axiosInstance.get(`/pdf/holerite/${empId}`, { responseType: "blob" }),
+  downloadDRE: () => axiosInstance.get("/pdf/dre", { responseType: "blob" }),
 
   // DRE
-  getDRE: () => axios.get(`${API}/dre`),
+  getDRE: () => axiosInstance.get("/dre"),
 
   // Indicators
-  getIndicators: () => axios.get(`${API}/indicators`),
+  getIndicators: () => axiosInstance.get("/indicators"),
 };
 
+// ======================
+// HELPERS
+// ======================
+
+// ✅ Garante formatação segura mesmo para valores nulos, string, etc.
 export const formatMoney = (value) => {
-  try {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(value);
-  } catch {
-    return 'R$ 0,00';
-  }
+  const num = Number(value);
+  if (isNaN(num)) return "R$ 0,00";
+  return num.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 2,
+  });
 };
 
+// ✅ Tratamento mais robusto para datas
 export const formatDate = (dateString) => {
-  if (!dateString) return '';
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('pt-BR');
-  } catch {
-    return dateString;
-  }
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  return isNaN(date.getTime())
+    ? dateString
+    : date.toLocaleDateString("pt-BR", { timeZone: "UTC" });
 };
