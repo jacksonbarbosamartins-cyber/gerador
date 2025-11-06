@@ -465,7 +465,7 @@ async def download_holerite(emp_id: str):
 @api_router.get("/pdf/dre")
 async def download_dre():
     config = await get_config()
-    iva_rate = config.iva_rate
+    iva_rate = config.iva_rate if hasattr(config, 'iva_rate') else config.get('iva_rate', 0.12)
     
     # Calcular receitas
     sales = await db.sales.find({}, {"_id": 0}).to_list(1000)
