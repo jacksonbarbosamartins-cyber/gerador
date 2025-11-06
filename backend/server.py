@@ -524,7 +524,7 @@ async def download_dre():
 @api_router.get("/dre")
 async def get_dre():
     config = await get_config()
-    iva_rate = config.iva_rate
+    iva_rate = config.iva_rate if hasattr(config, 'iva_rate') else config.get('iva_rate', 0.12)
     
     # Calcular receitas
     sales = await db.sales.find({}, {"_id": 0}).to_list(1000)
