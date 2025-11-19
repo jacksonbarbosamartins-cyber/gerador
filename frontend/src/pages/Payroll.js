@@ -6,6 +6,8 @@ const Payroll = () => {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [payrollData, setPayrollData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [calculating, setCalculating] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [horasExtras, setHorasExtras] = useState(0.0);
   const [faltas, setFaltas] = useState(0.0);
   const [vt, setVt] = useState(0.0);
