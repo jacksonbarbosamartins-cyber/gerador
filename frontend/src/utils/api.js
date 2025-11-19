@@ -58,6 +58,18 @@ export const api = {
 
   // Indicators
   getIndicators: () => axiosInstance.get(`${API}/indicators`),
+
+  // Accounting (Livro Razão)
+  getAccounts: () => axiosInstance.get(`${API}/accounts`),
+  createAccount: (data) => axiosInstance.post(`${API}/accounts`, data),
+  deleteAccount: (id) => axiosInstance.delete(`${API}/accounts/${id}`),
+  
+  getEntries: () => axiosInstance.get(`${API}/entries`),
+  createEntry: (data) => axiosInstance.post(`${API}/entries`, data),
+  deleteEntry: (id) => axiosInstance.delete(`${API}/entries/${id}`),
+  
+  getLedger: (accountId) => axiosInstance.get(`${API}/ledger/${accountId}`),
+  getTrialBalance: () => axiosInstance.get(`${API}/trial-balance`),
 };
 
 export const formatMoney = (value) => {
