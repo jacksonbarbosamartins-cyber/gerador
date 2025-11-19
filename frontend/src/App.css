@@ -44,7 +44,7 @@
 
 .btn-danger {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: white;
+  color: black;
   padding: 0.5rem 1rem;
   border-radius: 0.375rem;
   font-weight: 600;
@@ -63,7 +63,7 @@ table {
 
 table th {
   background: linear-gradient(135deg, #0B5FFF 0%, #0849C6 100%);
-  color: white;
+  color: black;
   padding: 1rem;
   text-align: left;
   font-weight: 600;
@@ -104,8 +104,11 @@ input:focus, select:focus, textarea:focus {
   color: #334155;
 }
 
+/* ============================
+   🔧 CARD CORRIGIDO
+   (REMOVIDO background:white)
+=============================== */
 .card {
-  background: white;
   border-radius: 1rem;
   padding: 1.5rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);

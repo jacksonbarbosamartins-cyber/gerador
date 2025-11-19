@@ -13,6 +13,7 @@ const DRE = () => {
   }, []);
 
   const loadData = async () => {
+    setLoading(true);
     try {
       const [dreRes, configRes] = await Promise.all([api.getDRE(), api.getConfig()]);
       setDreData(dreRes.data);
@@ -60,37 +61,68 @@ const DRE = () => {
 
   return (
     <div>
-      <div className="mb-8">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-4xl font-bold text-gray-800 mb-2">DRE - Demonstracao do Resultado</h1>
-            <p className="text-gray-600">Lucro Real</p>
-          </div>
-          <div className="flex gap-3">
-            <button onClick={() => setShowConfigModal(true)} className="btn-secondary">Configurar IVA</button>
-            <button onClick={handleDownloadPDF} className="btn-primary">Baixar PDF</button>
-          </div>
+      <div className="mb-8 flex justify-between items-center">
+        <div>
+          <h1 className="text-4xl font-bold text-gray-800 mb-2">DRE - Demonstracao do Resultado</h1>
+          <p className="text-gray-600">Lucro Real</p>
+        </div>
+        <div className="flex gap-3">
+          <button onClick={() => setShowConfigModal(true)} className="btn-secondary">Configurar IVA</button>
+          <button onClick={handleDownloadPDF} className="btn-primary">Baixar PDF</button>
+          <button onClick={loadData} className="btn-primary">📊 Calcular DRE</button>
         </div>
       </div>
 
-      <div className="card mb-6">
-        <div className="overflow-x-auto">
-          <table>
-            <thead><tr><th className="text-left">Item</th><th className="text-right">Valor</th></tr></thead>
-            <tbody>
-              <tr className="bg-green-50"><td className="font-bold">Receita Bruta</td><td className="money text-green-600">{formatMoney(dreData?.receita_bruta || 0)}</td></tr>
-              <tr><td className="pl-8">(-) IVA ({(config?.iva_rate * 100).toFixed(1)}%)</td><td className="money text-red-600">{formatMoney(dreData?.iva || 0)}</td></tr>
-              <tr className="bg-blue-50"><td className="font-bold">Receita Liquida</td><td className="money font-bold text-blue-600">{formatMoney(dreData?.receita_liquida || 0)}</td></tr>
-              <tr><td className="pl-8">(-) CPV</td><td className="money text-red-600">{formatMoney(dreData?.cpv || 0)}</td></tr>
-              <tr><td className="pl-8">(-) Despesas Operacionais</td><td className="money text-red-600">{formatMoney(dreData?.despesas_operacionais || 0)}</td></tr>
-              <tr className="bg-yellow-50"><td className="font-bold">Lucro Operacional</td><td className="money font-bold"><span className={dreData?.lucro_operacional >= 0 ? 'text-green-600' : 'text-red-600'}>{formatMoney(dreData?.lucro_operacional || 0)}</span></td></tr>
-              <tr><td className="pl-8">(-) IRPJ (15%)</td><td className="money text-red-600">{formatMoney(dreData?.irpj || 0)}</td></tr>
-              <tr><td className="pl-8">(-) Adicional IRPJ (10%)</td><td className="money text-red-600">{formatMoney(dreData?.adicional_irpj || 0)}</td></tr>
-              <tr><td className="pl-8">(-) CSLL (9%)</td><td className="money text-red-600">{formatMoney(dreData?.csll || 0)}</td></tr>
-              <tr className="bg-gradient-to-r from-blue-500 to-blue-600"><td className="font-bold text-xl text-white">Lucro Liquido</td><td className="font-bold text-xl text-white">{formatMoney(dreData?.lucro_liquido || 0)}</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div className="card mb-6 overflow-x-auto">
+        <table>
+          <thead><tr><th>Item</th><th>Valor</th></tr></thead>
+          <tbody>
+            <tr className="bg-green-50">
+              <td className="font-bold">Receita Bruta</td>
+              <td className="money text-green-600">{formatMoney(dreData?.receita_bruta || 0)}</td>
+            </tr>
+            <tr>
+              <td className="pl-8">(-) IVA ({(config?.iva_rate*100).toFixed(1)}%)</td>
+              <td className="money text-red-600">{formatMoney(dreData?.iva || 0)}</td>
+            </tr>
+            <tr className="bg-blue-50">
+              <td className="font-bold">Receita Liquida</td>
+              <td className="money font-bold text-blue-600">{formatMoney(dreData?.receita_liquida || 0)}</td>
+            </tr>
+            <tr>
+              <td className="pl-8">(-) CPV</td>
+              <td className="money text-red-600">{formatMoney(dreData?.cpv || 0)}</td>
+            </tr>
+            <tr>
+              <td className="pl-8">(-) Despesas Operacionais</td>
+              <td className="money text-red-600">{formatMoney(dreData?.despesas_operacionais || 0)}</td>
+            </tr>
+            <tr className="bg-yellow-50">
+              <td className="font-bold">Lucro Operacional</td>
+              <td className="money font-bold">
+                <span className={dreData?.lucro_operacional >= 0 ? 'text-green-600' : 'text-red-600'}>
+                  {formatMoney(dreData?.lucro_operacional || 0)}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <td className="pl-8">(-) IRPJ (15%)</td>
+              <td className="money text-red-600">{formatMoney(dreData?.irpj || 0)}</td>
+            </tr>
+            <tr>
+              <td className="pl-8">(-) Adicional IRPJ (10%)</td>
+              <td className="money text-red-600">{formatMoney(dreData?.adicional_irpj || 0)}</td>
+            </tr>
+            <tr>
+              <td className="pl-8">(-) CSLL (9%)</td>
+              <td className="money text-red-600">{formatMoney(dreData?.csll || 0)}</td>
+            </tr>
+            <tr className="bg-gradient-to-r from-blue-500 to-blue-600">
+              <td className="font-bold text-xl text-white">Lucro Liquido</td>
+              <td className="font-bold text-xl text-white">{formatMoney(dreData?.lucro_liquido || 0)}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       {showConfigModal && (
@@ -100,7 +132,15 @@ const DRE = () => {
             <form onSubmit={handleUpdateConfig}>
               <div className="form-group">
                 <label>Taxa IVA (%)</label>
-                <input type="number" step="0.1" min="0" max="100" value={ivaRate} onChange={(e) => setIvaRate(parseFloat(e.target.value))} required />
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="100"
+                  value={ivaRate}
+                  onChange={(e) => setIvaRate(parseFloat(e.target.value))}
+                  required
+                />
               </div>
               <div className="flex gap-4">
                 <button type="submit" className="btn-primary flex-1">Salvar</button>

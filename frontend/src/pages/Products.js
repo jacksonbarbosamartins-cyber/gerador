@@ -50,8 +50,12 @@ const Products = () => {
       loadData();
       alert('Produto cadastrado com sucesso!');
     } catch (error) {
-      console.error('Erro ao criar produto:', error);
-      alert('Erro ao cadastrar produto');
+      if (error.response?.status === 405) {
+        alert("❌ Criação de produtos não permitida pelo backend!");
+      } else {
+        console.error('Erro ao criar produto:', error);
+        alert('Erro ao cadastrar produto');
+      }
     }
   };
 
@@ -64,8 +68,12 @@ const Products = () => {
       loadData();
       alert('Venda registrada com sucesso!');
     } catch (error) {
-      console.error('Erro ao registrar venda:', error);
-      alert('Erro ao registrar venda');
+      if (error.response?.status === 405) {
+        alert("❌ Registro de vendas não permitido pelo backend!");
+      } else {
+        console.error('Erro ao registrar venda:', error);
+        alert('Erro ao registrar venda');
+      }
     }
   };
 
@@ -76,8 +84,8 @@ const Products = () => {
         loadData();
         alert('Produto deletado com sucesso!');
       } catch (error) {
+        alert("❌ Exclusão de produto não permitida!");
         console.error('Erro ao deletar produto:', error);
-        alert('Erro ao deletar produto');
       }
     }
   };
@@ -115,9 +123,7 @@ const Products = () => {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-4xl font-bold text-gray-800 mb-2">
-          🛒 Produtos e Vendas
-        </h1>
+        <h1 className="text-4xl font-bold text-gray-800 mb-2">🛒 Produtos e Vendas</h1>
         <p className="text-gray-600">Gerencie produtos e registre vendas</p>
       </div>
 
@@ -152,14 +158,9 @@ const Products = () => {
                     <td className="font-semibold">{prod.description}</td>
                     <td>{prod.quantity}</td>
                     <td className="money">{formatMoney(prod.unit_value)}</td>
-                    <td className="money">
-                      {formatMoney(prod.quantity * prod.unit_value)}
-                    </td>
+                    <td className="money">{formatMoney(prod.quantity * prod.unit_value)}</td>
                     <td>
-                      <button
-                        onClick={() => handleDeleteProduct(prod.id)}
-                        className="btn-danger"
-                      >
+                      <button onClick={() => handleDeleteProduct(prod.id)} className="btn-danger">
                         🗑️ Deletar
                       </button>
                     </td>
@@ -231,9 +232,7 @@ const Products = () => {
                 <input
                   type="text"
                   value={productForm.description}
-                  onChange={(e) =>
-                    setProductForm({ ...productForm, description: e.target.value })
-                  }
+                  onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
                   required
                 />
               </div>
@@ -243,12 +242,7 @@ const Products = () => {
                 <input
                   type="number"
                   value={productForm.quantity}
-                  onChange={(e) =>
-                    setProductForm({
-                      ...productForm,
-                      quantity: parseInt(e.target.value),
-                    })
-                  }
+                  onChange={(e) => setProductForm({ ...productForm, quantity: parseInt(e.target.value) || 0 })}
                 />
               </div>
 
@@ -258,25 +252,14 @@ const Products = () => {
                   type="number"
                   step="0.01"
                   value={productForm.unit_value}
-                  onChange={(e) =>
-                    setProductForm({
-                      ...productForm,
-                      unit_value: parseFloat(e.target.value),
-                    })
-                  }
+                  onChange={(e) => setProductForm({ ...productForm, unit_value: parseFloat(e.target.value) || 0 })}
                   required
                 />
               </div>
 
               <div className="flex gap-4">
-                <button type="submit" className="btn-primary flex-1">
-                  Salvar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowProductModal(false)}
-                  className="btn-secondary flex-1"
-                >
+                <button type="submit" className="btn-primary flex-1">Salvar</button>
+                <button type="button" onClick={() => setShowProductModal(false)} className="btn-secondary flex-1">
                   Cancelar
                 </button>
               </div>
@@ -293,19 +276,14 @@ const Products = () => {
             <form onSubmit={handleSaleSubmit}>
               <div className="form-group">
                 <label>Tipo *</label>
-                <select
-                  value={saleForm.kind}
-                  onChange={(e) => handleSaleKindChange(e.target.value)}
-                >
+                <select value={saleForm.kind} onChange={(e) => handleSaleKindChange(e.target.value)}>
                   <option value="Produto">Produto</option>
                   <option value="Serviço">Serviço</option>
                 </select>
               </div>
 
               <div className="form-group">
-                <label>
-                  {saleForm.kind === 'Produto' ? 'Produto' : 'Serviço'} *
-                </label>
+                <label>{saleForm.kind === 'Produto' ? 'Produto' : 'Serviço'} *</label>
                 <select
                   value={saleForm.ref_id}
                   onChange={(e) => handleRefChange(e.target.value)}
@@ -326,31 +304,21 @@ const Products = () => {
                   type="number"
                   min="1"
                   value={saleForm.qty}
-                  onChange={(e) => handleQtyChange(parseInt(e.target.value))}
+                  onChange={(e) => handleQtyChange(parseInt(e.target.value) || 1)}
                   required
                 />
               </div>
 
               <div className="form-group">
                 <label>Total</label>
-                <div className="text-2xl font-bold text-green-600">
-                  {formatMoney(saleForm.total)}
-                </div>
+                <div className="text-2xl font-bold text-green-600">{formatMoney(saleForm.total)}</div>
               </div>
 
               <div className="flex gap-4">
-                <button
-                  type="submit"
-                  className="btn-primary flex-1"
-                  disabled={!saleForm.ref_id}
-                >
+                <button type="submit" className="btn-primary flex-1" disabled={!saleForm.ref_id}>
                   Registrar Venda
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowSaleModal(false)}
-                  className="btn-secondary flex-1"
-                >
+                <button type="button" onClick={() => setShowSaleModal(false)} className="btn-secondary flex-1">
                   Cancelar
                 </button>
               </div>

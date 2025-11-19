@@ -76,7 +76,6 @@ const Costs = () => {
         </button>
       </div>
 
-      {/* Sumário */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <div className="card bg-gradient-to-br from-red-500 to-red-600 text-white">
           <p className="text-sm font-semibold opacity-90 uppercase">Custos Diretos</p>
@@ -94,88 +93,45 @@ const Costs = () => {
         </div>
       </div>
 
-      {/* Custos Diretos */}
-      <div className="card mb-8">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6">
-          Custos Diretos (CPV)
-        </h2>
-        {directCosts.length === 0 ? (
-          <div className="alert-info">
-            <p>📄 Nenhum custo direto cadastrado.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table>
-              <thead>
-                <tr>
-                  <th>Descrição</th>
-                  <th>Valor</th>
-                  <th>Data</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {directCosts.map((cost) => (
-                  <tr key={cost.id}>
-                    <td className="font-semibold">{cost.description}</td>
-                    <td className="money">{formatMoney(cost.amount)}</td>
-                    <td>{new Date(cost.created_at).toLocaleDateString('pt-BR')}</td>
-                    <td>
-                      <button
-                        onClick={() => handleDelete(cost.id)}
-                        className="btn-danger"
-                      >
-                        🗑️ Deletar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      {/* === TABELA DE CUSTOS (CORRIGIDA) === */}
+      <div className="bg-white shadow rounded-lg p-6">
+        <h2 className="text-xl font-bold mb-4 text-gray-800">Lista de Custos</h2>
 
-      {/* Custos Indiretos */}
-      <div className="card">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6">
-          Custos Indiretos (Despesas Operacionais)
-        </h2>
-        {indirectCosts.length === 0 ? (
-          <div className="alert-info">
-            <p>📄 Nenhum custo indireto cadastrado.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table>
-              <thead>
-                <tr>
-                  <th>Descrição</th>
-                  <th>Valor</th>
-                  <th>Data</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {indirectCosts.map((cost) => (
-                  <tr key={cost.id}>
-                    <td className="font-semibold">{cost.description}</td>
-                    <td className="money">{formatMoney(cost.amount)}</td>
-                    <td>{new Date(cost.created_at).toLocaleDateString('pt-BR')}</td>
-                    <td>
-                      <button
-                        onClick={() => handleDelete(cost.id)}
-                        className="btn-danger"
-                      >
-                        🗑️ Deletar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <table className="min-w-full">
+          <thead>
+            <tr className="border-b">
+              <th className="text-left py-2 text-gray-700">Descrição</th>
+              <th className="text-left py-2 text-gray-700">Tipo</th>
+              <th className="text-left py-2 text-gray-700">Valor</th>
+              <th className="py-2 text-gray-700">Ações</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {costs.map((c) => (
+              <tr key={c.id} className="border-b hover:bg-gray-100">
+                <td className="py-2 text-gray-900">{c.description}</td>
+                <td className="py-2 text-gray-900">
+                  {c.kind === 'Direct' ? 'Direto' : 'Indireto'}
+                </td>
+
+                {/* CORREÇÃO: valor agora em texto escuro */}
+                <td className="py-2 text-gray-900 font-semibold">
+                  {formatMoney(c.amount)}
+                </td>
+
+                <td className="py-2 text-center">
+                  <button
+                    className="text-red-600 hover:text-red-800"
+                    onClick={() => handleDelete(c.id)}
+                  >
+                    Excluir
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       {/* Modal */}
@@ -188,6 +144,7 @@ const Costs = () => {
                 <label>Descrição *</label>
                 <input
                   type="text"
+                  className="bg-gray-100 text-gray-900 border border-gray-300 rounded-lg"
                   value={formData.description}
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
@@ -201,9 +158,13 @@ const Costs = () => {
                 <input
                   type="number"
                   step="0.01"
+                  className="bg-gray-100 text-gray-900 border border-gray-300 rounded-lg"
                   value={formData.amount}
                   onChange={(e) =>
-                    setFormData({ ...formData, amount: parseFloat(e.target.value) })
+                    setFormData({
+                      ...formData,
+                      amount: parseFloat(e.target.value || 0),
+                    })
                   }
                   required
                 />
@@ -212,16 +173,13 @@ const Costs = () => {
               <div className="form-group">
                 <label>Tipo *</label>
                 <select
+                  className="bg-gray-100 text-gray-900 border border-gray-300 rounded-lg"
                   value={formData.kind}
                   onChange={(e) => setFormData({ ...formData, kind: e.target.value })}
                 >
                   <option value="Direct">Direto (CPV)</option>
                   <option value="Indirect">Indireto (Despesa Operacional)</option>
                 </select>
-                <p className="text-sm text-gray-500 mt-2">
-                  <strong>Direto:</strong> Relacionado diretamente à produção/venda (matéria-prima, mão de obra direta).<br />
-                  <strong>Indireto:</strong> Não relacionado diretamente à produção (aluguel, energia, marketing).
-                </p>
               </div>
 
               <div className="flex gap-4">
@@ -236,6 +194,7 @@ const Costs = () => {
                   Cancelar
                 </button>
               </div>
+
             </form>
           </div>
         </div>

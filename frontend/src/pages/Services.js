@@ -4,10 +4,13 @@ import { api, formatMoney } from '../utils/api';
 const Services = () => {
   const [services, setServices] = useState([]);
   const [showModal, setShowModal] = useState(false);
+
+  // Agora usa title (não description)
   const [formData, setFormData] = useState({
-    description: '',
-    value: 0,
+    title: '',
+    value: '',
   });
+
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -27,10 +30,21 @@ const Services = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const payload = {
+      title: formData.title,
+      value: Number(formData.value),
+    };
+
     try {
-      await api.createService(formData);
+      await api.createService(payload);
       setShowModal(false);
-      setFormData({ description: '', value: 0 });
+
+      setFormData({
+        title: '',
+        value: '',
+      });
+
       loadServices();
       alert('Serviço cadastrado com sucesso!');
     } catch (error) {
@@ -80,7 +94,7 @@ const Services = () => {
             <table>
               <thead>
                 <tr>
-                  <th>Descrição</th>
+                  <th>Título</th>
                   <th>Valor</th>
                   <th>Data de Cadastro</th>
                   <th>Ações</th>
@@ -89,7 +103,7 @@ const Services = () => {
               <tbody>
                 {services.map((srv) => (
                   <tr key={srv.id}>
-                    <td className="font-semibold">{srv.description}</td>
+                    <td className="font-semibold">{srv.title}</td>
                     <td className="money">{formatMoney(srv.value)}</td>
                     <td>{new Date(srv.created_at).toLocaleDateString('pt-BR')}</td>
                     <td>
@@ -114,14 +128,15 @@ const Services = () => {
             <h2 className="text-2xl font-bold mb-6 text-gray-800">
               Novo Serviço
             </h2>
+
             <form onSubmit={handleSubmit}>
               <div className="form-group">
-                <label>Descrição *</label>
+                <label>Título *</label>
                 <input
                   type="text"
-                  value={formData.description}
+                  value={formData.title}
                   onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
+                    setFormData({ ...formData, title: e.target.value })
                   }
                   required
                 />
@@ -134,7 +149,10 @@ const Services = () => {
                   step="0.01"
                   value={formData.value}
                   onChange={(e) =>
-                    setFormData({ ...formData, value: parseFloat(e.target.value) })
+                    setFormData({
+                      ...formData,
+                      value: e.target.value === '' ? '' : e.target.value,
+                    })
                   }
                   required
                 />
@@ -153,6 +171,7 @@ const Services = () => {
                 </button>
               </div>
             </form>
+
           </div>
         </div>
       )}

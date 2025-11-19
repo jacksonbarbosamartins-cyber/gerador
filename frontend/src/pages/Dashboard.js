@@ -105,28 +105,29 @@ const Dashboard = () => {
 
       {/* Indicadores financeiros */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white card-hover">
+
+        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-gray-900 card-hover">
           <p className="text-sm font-semibold opacity-90 uppercase">Receita Total</p>
           <p className="text-3xl font-bold mt-2">
             {formatMoney(indicators?.receita || 0)}
           </p>
         </div>
 
-        <div className="card bg-gradient-to-br from-red-500 to-red-600 text-white card-hover">
+        <div className="card bg-gradient-to-br from-red-500 to-red-600 text-gray-900 card-hover">
           <p className="text-sm font-semibold opacity-90 uppercase">Custos</p>
           <p className="text-3xl font-bold mt-2">
             {formatMoney(indicators?.custos || 0)}
           </p>
         </div>
 
-        <div className="card bg-gradient-to-br from-yellow-500 to-yellow-600 text-white card-hover">
+        <div className="card bg-gradient-to-br from-yellow-500 to-yellow-600 text-gray-900 card-hover">
           <p className="text-sm font-semibold opacity-90 uppercase">Impostos</p>
           <p className="text-3xl font-bold mt-2">
             {formatMoney(indicators?.impostos || 0)}
           </p>
         </div>
 
-        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white card-hover">
+        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-gray-900 card-hover">
           <p className="text-sm font-semibold opacity-90 uppercase">Lucro</p>
           <p className="text-3xl font-bold mt-2">
             {formatMoney(indicators?.lucro || 0)}
@@ -135,6 +136,7 @@ const Dashboard = () => {
             Margem: {indicators?.margem || 0}%
           </p>
         </div>
+
       </div>
 
       {/* Links rápidos */}
@@ -168,3 +170,4 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+

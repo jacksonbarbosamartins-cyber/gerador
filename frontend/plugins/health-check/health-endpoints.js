@@ -178,11 +178,6 @@ function setupHealthEndpoints(devServer, healthPlugin) {
 // Helper Functions
 // ====================================================================
 
-/**
- * Format bytes to human-readable string
- * @param {number} bytes
- * @returns {string}
- */
 function formatBytes(bytes) {
   if (bytes === 0) return '0 B';
   const k = 1024;
@@ -191,11 +186,6 @@ function formatBytes(bytes) {
   return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 }
 
-/**
- * Format duration to human-readable string
- * @param {number} ms - Duration in milliseconds
- * @returns {string}
- */
 function formatDuration(ms) {
   const seconds = Math.floor(ms / 1000);
   const minutes = Math.floor(seconds / 60);
@@ -210,4 +200,5 @@ function formatDuration(ms) {
   }
 }
 
-module.exports = setupHealthEndpoints;
+// ✅ Export como objeto para permitir destructuring
+module.exports = { setupHealthEndpoints };

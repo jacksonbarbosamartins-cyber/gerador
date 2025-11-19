@@ -74,8 +74,8 @@ code {
 }
 
 @layer base {
-    * {
-        @apply border-border;
+    *, ::before, ::after {
+        border-color: hsl(var(--border));
     }
     body {
         @apply bg-background text-foreground;
@@ -112,4 +112,17 @@ code {
         border-top-color: inherit;
         border-bottom-color: inherit;
     }
+}
+
+/* ----------------------------------------------------
+   🔥 CORREÇÃO DO PROBLEMA DO TEXTO SUMIR AO SELECIONAR
+---------------------------------------------------- */
+::selection {
+    background: #2563eb; /* azul */
+    color: white;        /* texto branco */
+}
+
+::-moz-selection {
+    background: #2563eb;
+    color: white;
 }
