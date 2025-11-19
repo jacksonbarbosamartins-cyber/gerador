@@ -142,7 +142,7 @@ const Costs = () => {
             <h2 className="text-3xl font-bold mb-6 text-gray-800 flex items-center gap-3"><span className="text-4xl">➕</span> Novo Custo</h2>
             <form onSubmit={handleSubmit}>
               <div className="form-group"><label>📝 Descrição *</label><input type="text" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} required placeholder="Ex: Matéria-prima, Energia, etc" /></div>
-              <div className="form-group"><label>💰 Valor (R$) *</label><input type="number" step="0.01" value={formData.amount} onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) })} required placeholder="0.00" /></div>
+              <div className="form-group"><label>💰 Valor (R$) *</label><input type="number" step="0.01" value={formData.amount || 0} onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })} required placeholder="0.00" /></div>
               <div className="form-group">
                 <label>🎯 Tipo *</label>
                 <select value={formData.kind} onChange={(e) => setFormData({ ...formData, kind: e.target.value })}>
