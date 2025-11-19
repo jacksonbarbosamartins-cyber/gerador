@@ -137,8 +137,8 @@ const DRE = () => {
                   step="0.1"
                   min="0"
                   max="100"
-                  value={ivaRate}
-                  onChange={(e) => setIvaRate(parseFloat(e.target.value))}
+                  value={ivaRate || 0}
+                  onChange={(e) => setIvaRate(parseFloat(e.target.value) || 0)}
                   required
                 />
               </div>
