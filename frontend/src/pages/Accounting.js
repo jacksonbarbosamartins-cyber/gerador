@@ -489,47 +489,117 @@ const Accounting = () => {
             <h2 className="text-3xl font-bold mb-6 flex items-center gap-3">
               <span className="text-4xl">➕</span> Novo Lançamento Contábil
             </h2>
-            <form onSubmit={handleCreateEntry}>
-              <div className="form-group">
-                <label>📅 Data *</label>
-                <input type="date" value={entryForm.date} onChange={(e) => setEntryForm({ ...entryForm, date: e.target.value })} required />
-              </div>
-              <div className="form-group">
-                <label>📝 Histórico *</label>
-                <input type="text" value={entryForm.description} onChange={(e) => setEntryForm({ ...entryForm, description: e.target.value })} required placeholder="Ex: Recebimento de vendas" />
-              </div>
-              <div className="form-group">
-                <label>📉 Conta DÉBITO *</label>
-                <select value={entryForm.debit_account_id} onChange={(e) => setEntryForm({ ...entryForm, debit_account_id: e.target.value })} required>
-                  <option value="">Selecione...</option>
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>{acc.code} - {acc.name} ({acc.type})</option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>📈 Conta CRÉDITO *</label>
-                <select value={entryForm.credit_account_id} onChange={(e) => setEntryForm({ ...entryForm, credit_account_id: e.target.value })} required>
-                  <option value="">Selecione...</option>
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>{acc.code} - {acc.name} ({acc.type})</option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>💰 Valor (R$) *</label>
-                <input type="number" step="0.01" value={entryForm.amount || 0} onChange={(e) => setEntryForm({ ...entryForm, amount: parseFloat(e.target.value) || 0 })} required placeholder="0.00" />
-              </div>
-              <div className="bg-blue-50 p-4 rounded-lg mb-4">
-                <p className="text-sm text-gray-700">
-                  <strong>💡 Lembre-se:</strong> Em contabilidade, DÉBITO e CRÉDITO significam lados opostos do lançamento. Todo lançamento afeta pelo menos duas contas (método das partidas dobradas).
+            
+            {accounts.length === 0 ? (
+              <div className="bg-yellow-50 border-l-4 border-yellow-500 p-6 mb-4">
+                <p className="text-lg font-bold text-gray-800 mb-3">⚠️ Nenhuma conta cadastrada!</p>
+                <p className="text-gray-700 mb-4">
+                  Para fazer lançamentos contábeis, você precisa primeiro cadastrar as contas no <strong>Plano de Contas</strong>.
                 </p>
+                <div className="flex gap-3">
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      setShowEntryModal(false);
+                      setView('accounts');
+                      setShowAccountModal(true);
+                    }}
+                    className="btn-primary"
+                  >
+                    📊 Cadastrar Primeira Conta
+                  </button>
+                  <button 
+                    type="button"
+                    onClick={() => setShowEntryModal(false)}
+                    className="btn-secondary"
+                  >
+                    ❌ Fechar
+                  </button>
+                </div>
               </div>
-              <div className="flex gap-4">
-                <button type="submit" className="btn-primary flex-1">✅ Lançar</button>
-                <button type="button" onClick={() => setShowEntryModal(false)} className="btn-secondary flex-1">❌ Cancelar</button>
-              </div>
-            </form>
+            ) : (
+              <form onSubmit={handleCreateEntry}>
+                <div className="form-group">
+                  <label>📅 Data *</label>
+                  <input type="date" value={entryForm.date} onChange={(e) => setEntryForm({ ...entryForm, date: e.target.value })} required />
+                </div>
+                <div className="form-group">
+                  <label>📝 Histórico *</label>
+                  <input 
+                    type="text" 
+                    value={entryForm.description} 
+                    onChange={(e) => setEntryForm({ ...entryForm, description: e.target.value })} 
+                    required 
+                    placeholder="Ex: Recebimento de vendas" 
+                  />
+                </div>
+                <div className="form-group">
+                  <label>📉 Conta DÉBITO * (Origem/Aplicação)</label>
+                  <select 
+                    value={entryForm.debit_account_id} 
+                    onChange={(e) => setEntryForm({ ...entryForm, debit_account_id: e.target.value })} 
+                    required
+                    className="text-lg"
+                  >
+                    <option value="">Selecione a conta de débito...</option>
+                    {accounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.code} - {acc.name} ({acc.type})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-sm text-gray-500 mt-1">
+                    💡 Débito: aumenta Ativo e Despesa / diminui Passivo e Receita
+                  </p>
+                </div>
+                <div className="form-group">
+                  <label>📈 Conta CRÉDITO * (Destino/Origem)</label>
+                  <select 
+                    value={entryForm.credit_account_id} 
+                    onChange={(e) => setEntryForm({ ...entryForm, credit_account_id: e.target.value })} 
+                    required
+                    className="text-lg"
+                  >
+                    <option value="">Selecione a conta de crédito...</option>
+                    {accounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.code} - {acc.name} ({acc.type})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-sm text-gray-500 mt-1">
+                    💡 Crédito: aumenta Passivo e Receita / diminui Ativo e Despesa
+                  </p>
+                </div>
+                <div className="form-group">
+                  <label>💰 Valor (R$) *</label>
+                  <input 
+                    type="number" 
+                    step="0.01" 
+                    min="0.01"
+                    value={entryForm.amount || ''} 
+                    onChange={(e) => setEntryForm({ ...entryForm, amount: parseFloat(e.target.value) || 0 })} 
+                    required 
+                    placeholder="Digite o valor do lançamento" 
+                  />
+                </div>
+                <div className="bg-blue-50 p-4 rounded-lg mb-4">
+                  <p className="text-sm text-gray-700">
+                    <strong>💡 Método das Partidas Dobradas:</strong> Todo lançamento afeta pelo menos duas contas. O valor debitado SEMPRE é igual ao valor creditado.
+                  </p>
+                  <p className="text-xs text-gray-600 mt-2">
+                    <strong>Exemplos:</strong><br/>
+                    • Venda à vista: Débito Caixa / Crédito Receita de Vendas<br/>
+                    • Compra a prazo: Débito Despesa / Crédito Fornecedores<br/>
+                    • Pagamento conta: Débito Fornecedores / Crédito Banco
+                  </p>
+                </div>
+                <div className="flex gap-4">
+                  <button type="submit" className="btn-primary flex-1">✅ Lançar</button>
+                  <button type="button" onClick={() => setShowEntryModal(false)} className="btn-secondary flex-1">❌ Cancelar</button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
