@@ -3,9 +3,13 @@ import axios from 'axios';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Configurar axios para não ter timeout
-axios.defaults.timeout = 0; // Sem timeout
-axios.defaults.headers.common['Connection'] = 'keep-alive';
+// Configurar axios sem timeout (não podemos setar Connection via axios)
+const axiosInstance = axios.create({
+  timeout: 0, // Sem timeout
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
 
 export const api = {
   // Employees
