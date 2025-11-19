@@ -141,7 +141,7 @@ const Services = () => {
               </div>
               <div className="form-group">
                 <label>💰 Valor (R$) *</label>
-                <input type="number" step="0.01" value={formData.value} onChange={(e) => setFormData({ ...formData, value: parseFloat(e.target.value) })} required placeholder="0.00" />
+                <input type="number" step="0.01" value={formData.value || 0} onChange={(e) => setFormData({ ...formData, value: parseFloat(e.target.value) || 0 })} required placeholder="0.00" />
               </div>
               <div className="flex gap-4">
                 <button type="submit" className="btn-primary flex-1">✅ Salvar</button>
