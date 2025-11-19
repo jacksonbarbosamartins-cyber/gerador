@@ -648,6 +648,230 @@ async def get_indicators():
         "sales_data": sales
     }
 
+# ============ ENDPOINTS CONTÁBEIS (Livro Razão) ============
+
+# --- Contas ---
+@api_router.post("/accounts", response_model=Account)
+async def create_account(input: AccountCreate):
+    acc = Account(**input.model_dump())
+    doc = acc.model_dump()
+    await db.accounts.insert_one(doc)
+    return acc
+
+@api_router.get("/accounts", response_model=List[Account])
+async def get_accounts():
+    accounts = await db.accounts.find({}, {"_id": 0}).to_list(1000)
+    return accounts
+
+@api_router.get("/accounts/{acc_id}", response_model=Account)
+async def get_account(acc_id: str):
+    acc = await db.accounts.find_one({"id": acc_id}, {"_id": 0})
+    if not acc:
+        raise HTTPException(status_code=404, detail="Conta não encontrada")
+    return acc
+
+@api_router.delete("/accounts/{acc_id}")
+async def delete_account(acc_id: str):
+    result = await db.accounts.delete_one({"id": acc_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Conta não encontrada")
+    return {"message": "Conta deletada"}
+
+# --- Lançamentos ---
+@api_router.post("/entries", response_model=Entry)
+async def create_entry(input: EntryCreate):
+    # Validar se as contas existem
+    debit_acc = await db.accounts.find_one({"id": input.debit_account_id})
+    credit_acc = await db.accounts.find_one({"id": input.credit_account_id})
+    
+    if not debit_acc:
+        raise HTTPException(status_code=404, detail="Conta de débito não encontrada")
+    if not credit_acc:
+        raise HTTPException(status_code=404, detail="Conta de crédito não encontrada")
+    
+    # Criar lançamento
+    entry = Entry(**input.model_dump())
+    doc = entry.model_dump()
+    await db.entries.insert_one(doc)
+    
+    # Atualizar saldos das contas
+    # Débito aumenta ativo e despesa / diminui passivo e receita
+    if debit_acc['type'] in ['Ativo', 'Despesa']:
+        await db.accounts.update_one(
+            {"id": input.debit_account_id},
+            {"$inc": {"balance": input.amount}}
+        )
+    else:
+        await db.accounts.update_one(
+            {"id": input.debit_account_id},
+            {"$inc": {"balance": -input.amount}}
+        )
+    
+    # Crédito aumenta passivo e receita / diminui ativo e despesa
+    if credit_acc['type'] in ['Passivo', 'Receita', 'Patrimônio Líquido']:
+        await db.accounts.update_one(
+            {"id": input.credit_account_id},
+            {"$inc": {"balance": input.amount}}
+        )
+    else:
+        await db.accounts.update_one(
+            {"id": input.credit_account_id},
+            {"$inc": {"balance": -input.amount}}
+        )
+    
+    return entry
+
+@api_router.get("/entries", response_model=List[Dict[str, Any]])
+async def get_entries():
+    entries = await db.entries.find({}, {"_id": 0}).to_list(1000)
+    
+    # Enriquecer com nomes das contas
+    result = []
+    for entry in entries:
+        debit_acc = await db.accounts.find_one({"id": entry["debit_account_id"]}, {"_id": 0})
+        credit_acc = await db.accounts.find_one({"id": entry["credit_account_id"]}, {"_id": 0})
+        result.append({
+            **entry,
+            "debit_account_name": debit_acc.get("name") if debit_acc else "",
+            "debit_account_code": debit_acc.get("code") if debit_acc else "",
+            "credit_account_name": credit_acc.get("name") if credit_acc else "",
+            "credit_account_code": credit_acc.get("code") if credit_acc else ""
+        })
+    return result
+
+@api_router.delete("/entries/{entry_id}")
+async def delete_entry(entry_id: str):
+    entry = await db.entries.find_one({"id": entry_id})
+    if not entry:
+        raise HTTPException(status_code=404, detail="Lançamento não encontrado")
+    
+    # Reverter saldos antes de deletar
+    debit_acc = await db.accounts.find_one({"id": entry["debit_account_id"]})
+    credit_acc = await db.accounts.find_one({"id": entry["credit_account_id"]})
+    
+    if debit_acc:
+        if debit_acc['type'] in ['Ativo', 'Despesa']:
+            await db.accounts.update_one(
+                {"id": entry["debit_account_id"]},
+                {"$inc": {"balance": -entry["amount"]}}
+            )
+        else:
+            await db.accounts.update_one(
+                {"id": entry["debit_account_id"]},
+                {"$inc": {"balance": entry["amount"]}}
+            )
+    
+    if credit_acc:
+        if credit_acc['type'] in ['Passivo', 'Receita', 'Patrimônio Líquido']:
+            await db.accounts.update_one(
+                {"id": entry["credit_account_id"]},
+                {"$inc": {"balance": -entry["amount"]}}
+            )
+        else:
+            await db.accounts.update_one(
+                {"id": entry["credit_account_id"]},
+                {"$inc": {"balance": entry["amount"]}}
+            )
+    
+    result = await db.entries.delete_one({"id": entry_id})
+    return {"message": "Lançamento deletado"}
+
+# Livro Razão de uma conta
+@api_router.get("/ledger/{account_id}")
+async def get_ledger(account_id: str):
+    account = await db.accounts.find_one({"id": account_id}, {"_id": 0})
+    if not account:
+        raise HTTPException(status_code=404, detail="Conta não encontrada")
+    
+    # Buscar todos os lançamentos dessa conta
+    entries = await db.entries.find({
+        "$or": [
+            {"debit_account_id": account_id},
+            {"credit_account_id": account_id}
+        ]
+    }, {"_id": 0}).sort("date", 1).to_list(1000)
+    
+    # Montar razão com saldo progressivo
+    ledger = []
+    balance = 0.0
+    
+    for entry in entries:
+        is_debit = entry["debit_account_id"] == account_id
+        
+        if is_debit:
+            if account['type'] in ['Ativo', 'Despesa']:
+                balance += entry["amount"]
+            else:
+                balance -= entry["amount"]
+        else:
+            if account['type'] in ['Passivo', 'Receita', 'Patrimônio Líquido']:
+                balance += entry["amount"]
+            else:
+                balance -= entry["amount"]
+        
+        contra_account_id = entry["credit_account_id"] if is_debit else entry["debit_account_id"]
+        contra_account = await db.accounts.find_one({"id": contra_account_id}, {"_id": 0})
+        
+        ledger.append({
+            "date": entry["date"],
+            "description": entry["description"],
+            "contra_account": contra_account.get("name") if contra_account else "",
+            "debit": entry["amount"] if is_debit else 0,
+            "credit": entry["amount"] if not is_debit else 0,
+            "balance": balance
+        })
+    
+    return {
+        "account": account,
+        "ledger": ledger,
+        "final_balance": balance
+    }
+
+# Balancete de Verificação
+@api_router.get("/trial-balance")
+async def get_trial_balance():
+    accounts = await db.accounts.find({}, {"_id": 0}).to_list(1000)
+    
+    # Agrupar por tipo
+    result = {
+        "Ativo": [],
+        "Passivo": [],
+        "Patrimônio Líquido": [],
+        "Receita": [],
+        "Despesa": []
+    }
+    
+    totals = {
+        "total_debit": 0.0,
+        "total_credit": 0.0
+    }
+    
+    for acc in accounts:
+        balance = acc.get("balance", 0.0)
+        acc_type = acc.get("type")
+        
+        # Classificar débito/crédito conforme natureza da conta
+        if acc_type in ['Ativo', 'Despesa']:
+            debit_balance = max(balance, 0)
+            credit_balance = max(-balance, 0)
+        else:  # Passivo, PL, Receita
+            credit_balance = max(balance, 0)
+            debit_balance = max(-balance, 0)
+        
+        totals["total_debit"] += debit_balance
+        totals["total_credit"] += credit_balance
+        
+        result[acc_type].append({
+            **acc,
+            "debit_balance": debit_balance,
+            "credit_balance": credit_balance
+        })
+    
+    return {
+        **result,
+        **totals
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
