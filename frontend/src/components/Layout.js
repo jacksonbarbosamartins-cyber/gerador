@@ -13,6 +13,7 @@ const Layout = ({ children }) => {
     { path: '/products', label: 'Produtos/Vendas', icon: '🛒' },
     { path: '/costs', label: 'Custos', icon: '💸' },
     { path: '/service-costs', label: 'Custos por Serviços', icon: '🔗' },
+    { path: '/accounting', label: 'Lançamentos Contábeis', icon: '📒' },
     { path: '/dre', label: 'DRE', icon: '📈' },
     { path: '/indicators', label: 'Indicadores', icon: '📉' },
     { path: '/labor-rights', label: 'Direitos Trabalhistas', icon: '⚖️' },
