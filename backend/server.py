@@ -20,22 +20,19 @@ from reportlab.lib.units import mm
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection - Sem timeout
+# MongoDB connection - Configuração otimizada
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(
     mongo_url,
-    serverSelectionTimeoutMS=0,  # Sem timeout
-    socketTimeoutMS=0,  # Sem timeout
-    connectTimeoutMS=0,  # Sem timeout
-    maxIdleTimeMS=0  # Conexão sempre ativa
+    serverSelectionTimeoutMS=300000,  # 5 minutos
+    socketTimeoutMS=300000,  # 5 minutos
+    connectTimeoutMS=30000,  # 30 segundos
+    maxIdleTimeMS=600000  # 10 minutos (conexão pode ficar ociosa)
 )
 db = client[os.environ['DB_NAME']]
 
-# Create the main app - Sem timeout
-app = FastAPI(
-    title="Sistema de Folha de Pagamento",
-    timeout=None  # Sem timeout de requisição
-)
+# Create the main app
+app = FastAPI(title="Sistema de Folha de Pagamento")
 api_router = APIRouter(prefix="/api")
 
 # ============ TABELAS DE IMPOSTOS ============
