@@ -251,11 +251,11 @@ const Employees = () => {
                 <input
                   type="number"
                   step="0.01"
-                  value={formData.salary_bruto}
+                  value={formData.salary_bruto || 0}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      salary_bruto: parseFloat(e.target.value),
+                      salary_bruto: parseFloat(e.target.value) || 0,
                     })
                   }
                   required
@@ -267,11 +267,11 @@ const Employees = () => {
                 <label>👶 Dependentes</label>
                 <input
                   type="number"
-                  value={formData.dependents}
+                  value={formData.dependents || 0}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      dependents: parseInt(e.target.value),
+                      dependents: parseInt(e.target.value) || 0,
                     })
                   }
                   placeholder="0"
@@ -283,11 +283,11 @@ const Employees = () => {
                 <input
                   type="number"
                   step="0.01"
-                  value={formData.benefits}
+                  value={formData.benefits || 0}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      benefits: parseFloat(e.target.value),
+                      benefits: parseFloat(e.target.value) || 0,
                     })
                   }
                   placeholder="0.00"
@@ -299,11 +299,11 @@ const Employees = () => {
                 <input
                   type="number"
                   step="0.01"
-                  value={formData.other_deductions}
+                  value={formData.other_deductions || 0}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      other_deductions: parseFloat(e.target.value),
+                      other_deductions: parseFloat(e.target.value) || 0,
                     })
                   }
                   placeholder="0.00"
