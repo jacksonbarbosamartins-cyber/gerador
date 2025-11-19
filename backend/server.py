@@ -144,6 +144,38 @@ class Config(BaseModel):
 class ConfigUpdate(BaseModel):
     iva_rate: float
 
+# ============ MODELOS CONTÁBEIS (Livro Razão) ============
+class Account(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    code: str  # Ex: 1.1.01
+    name: str  # Ex: Caixa
+    type: str  # Ativo, Passivo, Receita, Despesa, Patrimônio Líquido
+    category: str  # Circulante, Não Circulante, etc
+    balance: float = 0.0  # Saldo atual
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class AccountCreate(BaseModel):
+    code: str
+    name: str
+    type: str
+    category: str
+
+class Entry(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    date: str  # Data do lançamento
+    description: str  # Histórico
+    debit_account_id: str  # Conta debitada
+    credit_account_id: str  # Conta creditada
+    amount: float  # Valor
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class EntryCreate(BaseModel):
+    date: str
+    description: str
+    debit_account_id: str
+    credit_account_id: str
+    amount: float
+
 # ============ FUNÇÕES AUXILIARES ============
 def calc_inss(salary: float) -> tuple:
     total = 0.0
