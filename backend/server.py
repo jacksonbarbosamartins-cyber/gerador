@@ -418,8 +418,9 @@ async def get_config():
 @api_router.put("/config", response_model=Config)
 async def update_config(input: ConfigUpdate):
     config = await get_config()
+    config_id = config.id if hasattr(config, 'id') else config.get('id')
     await db.config.update_one(
-        {"id": config.id},
+        {"id": config_id},
         {"$set": {"iva_rate": input.iva_rate, "updated_at": datetime.now(timezone.utc).isoformat()}}
     )
     return await get_config()
