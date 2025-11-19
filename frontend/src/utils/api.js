@@ -13,51 +13,51 @@ const axiosInstance = axios.create({
 
 export const api = {
   // Employees
-  getEmployees: () => axios.get(`${API}/employees`),
-  createEmployee: (data) => axios.post(`${API}/employees`, data),
-  updateEmployee: (id, data) => axios.put(`${API}/employees/${id}`, data),
-  deleteEmployee: (id) => axios.delete(`${API}/employees/${id}`),
-  getEmployee: (id) => axios.get(`${API}/employees/${id}`),
+  getEmployees: () => axiosInstance.get(`${API}/employees`),
+  createEmployee: (data) => axiosInstance.post(`${API}/employees`, data),
+  updateEmployee: (id, data) => axiosInstance.put(`${API}/employees/${id}`, data),
+  deleteEmployee: (id) => axiosInstance.delete(`${API}/employees/${id}`),
+  getEmployee: (id) => axiosInstance.get(`${API}/employees/${id}`),
 
   // Services
-  getServices: () => axios.get(`${API}/services`),
-  createService: (data) => axios.post(`${API}/services`, data),
-  deleteService: (id) => axios.delete(`${API}/services/${id}`),
+  getServices: () => axiosInstance.get(`${API}/services`),
+  createService: (data) => axiosInstance.post(`${API}/services`, data),
+  deleteService: (id) => axiosInstance.delete(`${API}/services/${id}`),
 
   // Products
-  getProducts: () => axios.get(`${API}/products`),
-  createProduct: (data) => axios.post(`${API}/products`, data),
-  deleteProduct: (id) => axios.delete(`${API}/products/${id}`),
+  getProducts: () => axiosInstance.get(`${API}/products`),
+  createProduct: (data) => axiosInstance.post(`${API}/products`, data),
+  deleteProduct: (id) => axiosInstance.delete(`${API}/products/${id}`),
 
   // Sales
-  getSales: () => axios.get(`${API}/sales`),
-  createSale: (data) => axios.post(`${API}/sales`, data),
+  getSales: () => axiosInstance.get(`${API}/sales`),
+  createSale: (data) => axiosInstance.post(`${API}/sales`, data),
 
   // Costs
-  getCosts: () => axios.get(`${API}/costs`),
-  createCost: (data) => axios.post(`${API}/costs`, data),
-  deleteCost: (id) => axios.delete(`${API}/costs/${id}`),
+  getCosts: () => axiosInstance.get(`${API}/costs`),
+  createCost: (data) => axiosInstance.post(`${API}/costs`, data),
+  deleteCost: (id) => axiosInstance.delete(`${API}/costs/${id}`),
 
   // Service Costs
-  getServiceCosts: (serviceId) => axios.get(`${API}/service-costs/${serviceId}`),
-  createServiceCost: (data) => axios.post(`${API}/service-costs`, data),
+  getServiceCosts: (serviceId) => axiosInstance.get(`${API}/service-costs/${serviceId}`),
+  createServiceCost: (data) => axiosInstance.post(`${API}/service-costs`, data),
 
   // Config
-  getConfig: () => axios.get(`${API}/config`),
-  updateConfig: (data) => axios.put(`${API}/config`, data),
+  getConfig: () => axiosInstance.get(`${API}/config`),
+  updateConfig: (data) => axiosInstance.put(`${API}/config`, data),
 
   // Calculations
-  calculatePayroll: (empId) => axios.get(`${API}/calculate/payroll/${empId}`),
+  calculatePayroll: (empId) => axiosInstance.get(`${API}/calculate/payroll/${empId}`),
 
   // PDFs
-  downloadHolerite: (empId) => axios.get(`${API}/pdf/holerite/${empId}`, { responseType: 'blob' }),
-  downloadDRE: () => axios.get(`${API}/pdf/dre`, { responseType: 'blob' }),
+  downloadHolerite: (empId) => axiosInstance.get(`${API}/pdf/holerite/${empId}`, { responseType: 'blob' }),
+  downloadDRE: () => axiosInstance.get(`${API}/pdf/dre`, { responseType: 'blob' }),
 
   // DRE
-  getDRE: () => axios.get(`${API}/dre`),
+  getDRE: () => axiosInstance.get(`${API}/dre`),
 
   // Indicators
-  getIndicators: () => axios.get(`${API}/indicators`),
+  getIndicators: () => axiosInstance.get(`${API}/indicators`),
 };
 
 export const formatMoney = (value) => {
