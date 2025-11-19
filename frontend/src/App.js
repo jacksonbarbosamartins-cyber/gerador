@@ -8,6 +8,7 @@ import Services from './pages/Services';
 import Products from './pages/Products';
 import Costs from './pages/Costs';
 import ServiceCosts from './pages/ServiceCosts';
+import Accounting from './pages/Accounting';
 import DRE from './pages/DRE';
 import Indicators from './pages/Indicators';
 import LaborRights from './pages/LaborRights';
@@ -25,6 +26,7 @@ function App() {
           <Route path="/products" element={<Products />} />
           <Route path="/costs" element={<Costs />} />
           <Route path="/service-costs" element={<ServiceCosts />} />
+          <Route path="/accounting" element={<Accounting />} />
           <Route path="/dre" element={<DRE />} />
           <Route path="/indicators" element={<Indicators />} />
           <Route path="/labor-rights" element={<LaborRights />} />
