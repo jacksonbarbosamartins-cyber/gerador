@@ -90,6 +90,19 @@ const Products = () => {
     }
   };
 
+  const handleDeleteSale = async (id) => {
+    if (window.confirm('🗑️ Tem certeza que deseja deletar esta venda?')) {
+      try {
+        await api.deleteSale(id);
+        loadData();
+        alert('✅ Venda deletada com sucesso!');
+      } catch (error) {
+        alert("❌ Erro ao deletar venda!");
+        console.error('Erro ao deletar venda:', error);
+      }
+    }
+  };
+
   const handleSaleKindChange = (kind) => {
     setSaleForm({ ...saleForm, kind, ref_id: '', qty: 1, total: 0 });
   };
