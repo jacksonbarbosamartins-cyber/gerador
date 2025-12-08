@@ -129,6 +129,74 @@ const Accounting = () => {
     }
   };
 
+  const loadRazonetes = async () => {
+    setLoading(true);
+    try {
+      const accountsRes = await api.getAccounts();
+      const entriesRes = await api.getEntries();
+      
+      const accountsData = accountsRes.data;
+      const entriesData = entriesRes.data;
+      
+      // Criar estrutura de razonetes
+      const razonetesData = {};
+      
+      accountsData.forEach(acc => {
+        razonetesData[acc.id] = {
+          account: acc,
+          debits: [],
+          credits: [],
+          totalDebit: 0,
+          totalCredit: 0,
+          balance: 0
+        };
+      });
+      
+      // Preencher débitos e créditos
+      entriesData.forEach(entry => {
+        if (razonetesData[entry.debit_account_id]) {
+          razonetesData[entry.debit_account_id].debits.push({
+            date: entry.date,
+            description: entry.description,
+            amount: entry.amount,
+            contraAccount: entry.credit_account_name
+          });
+          razonetesData[entry.debit_account_id].totalDebit += entry.amount;
+        }
+        
+        if (razonetesData[entry.credit_account_id]) {
+          razonetesData[entry.credit_account_id].credits.push({
+            date: entry.date,
+            description: entry.description,
+            amount: entry.amount,
+            contraAccount: entry.debit_account_name
+          });
+          razonetesData[entry.credit_account_id].totalCredit += entry.amount;
+        }
+      });
+      
+      // Calcular saldos
+      Object.keys(razonetesData).forEach(accId => {
+        const r = razonetesData[accId];
+        const accType = r.account.type;
+        
+        // Natureza devedora: Ativo e Despesa
+        if (accType === 'Ativo' || accType === 'Despesa') {
+          r.balance = r.totalDebit - r.totalCredit;
+        } else {
+          // Natureza credora: Passivo, PL e Receita
+          r.balance = r.totalCredit - r.totalDebit;
+        }
+      });
+      
+      setRazonetes(razonetesData);
+    } catch (error) {
+      console.error('Erro ao carregar razonetes:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (loading) {
     return <div className="text-center py-8">⏳ Carregando...</div>;
   }
