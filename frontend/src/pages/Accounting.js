@@ -175,6 +175,16 @@ const Accounting = () => {
           >
             ⚖️ Balancete
           </button>
+          <button
+            onClick={() => { setView('razonetes'); loadRazonetes(); }}
+            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
+              view === 'razonetes'
+                ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg'
+                : 'bg-white text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            🧮 Razonetes
+          </button>
           {view === 'ledger' && (
             <button
               onClick={() => setView('entries')}
