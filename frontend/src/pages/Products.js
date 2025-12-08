@@ -207,6 +207,7 @@ const Products = () => {
                   <th>Quantidade</th>
                   <th>Total</th>
                   <th>Data</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -226,6 +227,11 @@ const Products = () => {
                     <td>{sale.qty}</td>
                     <td className="money">{formatMoney(sale.total)}</td>
                     <td>{new Date(sale.created_at).toLocaleDateString('pt-BR')}</td>
+                    <td>
+                      <button onClick={() => handleDeleteSale(sale.id)} className="btn-danger">
+                        🗑️
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
