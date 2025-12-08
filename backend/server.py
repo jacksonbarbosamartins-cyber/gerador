@@ -392,6 +392,13 @@ async def get_sales():
     sales = await db.sales.find({}, {"_id": 0}).to_list(1000)
     return sales
 
+@api_router.delete("/sales/{sale_id}")
+async def delete_sale(sale_id: str):
+    result = await db.sales.delete_one({"id": sale_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Venda não encontrada")
+    return {"message": "Venda deletada"}
+
 # --- Costs ---
 @api_router.post("/costs", response_model=Cost)
 async def create_cost(input: CostCreate):
