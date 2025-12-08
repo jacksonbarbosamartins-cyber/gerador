@@ -517,6 +517,115 @@ const Accounting = () => {
         </div>
       )}
 
+      {/* VIEW: Razonetes (T-Accounts) */}
+      {view === 'razonetes' && razonetes && (
+        <div>
+          <h2 className="text-3xl font-bold text-gray-800 mb-6">🧮 Razonetes (Contas T)</h2>
+          <p className="text-gray-600 mb-6">
+            💡 <strong>Razonetes</strong> são representações em forma de "T" que mostram débitos à esquerda e créditos à direita de cada conta.
+          </p>
+          
+          {Object.keys(razonetes).length === 0 ? (
+            <div className="alert-info">
+              <p>📄 Nenhuma conta cadastrada ainda.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {Object.values(razonetes).map((r) => {
+                const isAssetOrExpense = r.account.type === 'Ativo' || r.account.type === 'Despesa';
+                const debitColor = isAssetOrExpense ? 'text-green-600' : 'text-red-600';
+                const creditColor = isAssetOrExpense ? 'text-red-600' : 'text-green-600';
+                
+                return (
+                  <div key={r.account.id} className="card shadow-xl bg-gradient-to-br from-gray-50 to-blue-50">
+                    {/* Cabeçalho da Conta */}
+                    <div className="text-center mb-4 pb-4 border-b-2 border-gray-300">
+                      <div className="text-sm text-gray-600 font-mono">{r.account.code}</div>
+                      <div className="text-xl font-bold text-gray-800">{r.account.name}</div>
+                      <div className="text-sm text-purple-600">
+                        {r.account.type} • {r.account.category}
+                      </div>
+                    </div>
+                    
+                    {/* Razonete em formato T */}
+                    <div className="grid grid-cols-2 gap-0 border-2 border-gray-400 rounded-lg overflow-hidden bg-white">
+                      {/* Lado DÉBITO (Esquerda) */}
+                      <div className="border-r-2 border-gray-400 p-3">
+                        <div className={`text-center font-bold text-sm mb-2 pb-2 border-b ${debitColor}`}>
+                          DÉBITO
+                        </div>
+                        <div className="space-y-1 max-h-48 overflow-y-auto">
+                          {r.debits.length === 0 ? (
+                            <p className="text-xs text-gray-400 italic text-center py-2">Sem lançamentos</p>
+                          ) : (
+                            r.debits.map((d, idx) => (
+                              <div key={idx} className="text-xs border-b border-gray-200 pb-1">
+                                <div className="text-gray-600 truncate" title={d.description}>
+                                  {d.description}
+                                </div>
+                                <div className={`font-bold ${debitColor}`}>
+                                  {formatMoney(d.amount)}
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                        <div className={`mt-3 pt-2 border-t-2 border-gray-400 font-bold text-sm ${debitColor}`}>
+                          Total: {formatMoney(r.totalDebit)}
+                        </div>
+                      </div>
+                      
+                      {/* Lado CRÉDITO (Direita) */}
+                      <div className="p-3">
+                        <div className={`text-center font-bold text-sm mb-2 pb-2 border-b ${creditColor}`}>
+                          CRÉDITO
+                        </div>
+                        <div className="space-y-1 max-h-48 overflow-y-auto">
+                          {r.credits.length === 0 ? (
+                            <p className="text-xs text-gray-400 italic text-center py-2">Sem lançamentos</p>
+                          ) : (
+                            r.credits.map((c, idx) => (
+                              <div key={idx} className="text-xs border-b border-gray-200 pb-1">
+                                <div className="text-gray-600 truncate" title={c.description}>
+                                  {c.description}
+                                </div>
+                                <div className={`font-bold ${creditColor}`}>
+                                  {formatMoney(c.amount)}
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                        <div className={`mt-3 pt-2 border-t-2 border-gray-400 font-bold text-sm ${creditColor}`}>
+                          Total: {formatMoney(r.totalCredit)}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Saldo Final */}
+                    <div className="mt-4 p-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg text-center">
+                      <div className="text-sm opacity-90">SALDO FINAL</div>
+                      <div className="text-2xl font-bold">
+                        {formatMoney(Math.abs(r.balance))}
+                      </div>
+                      <div className="text-xs mt-1">
+                        {r.balance > 0 ? (
+                          <span>✅ Saldo {isAssetOrExpense ? 'Devedor' : 'Credor'}</span>
+                        ) : r.balance < 0 ? (
+                          <span>⚠️ Saldo {isAssetOrExpense ? 'Credor' : 'Devedor'}</span>
+                        ) : (
+                          <span>➖ Saldo Zero</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Modal: Nova Conta */}
       {showAccountModal && (
         <div className="modal-overlay" onClick={() => setShowAccountModal(false)}>
