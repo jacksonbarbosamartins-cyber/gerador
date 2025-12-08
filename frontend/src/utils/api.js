@@ -32,6 +32,7 @@ export const api = {
   // Sales
   getSales: () => axiosInstance.get(`${API}/sales`),
   createSale: (data) => axiosInstance.post(`${API}/sales`, data),
+  deleteSale: (id) => axiosInstance.delete(`${API}/sales/${id}`),
 
   // Costs
   getCosts: () => axiosInstance.get(`${API}/costs`),
