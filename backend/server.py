@@ -209,51 +209,180 @@ def money(v: float) -> str:
 
 def generate_holerite_pdf(emp: dict) -> BytesIO:
     buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=12*mm, leftMargin=12*mm, topMargin=12*mm, bottomMargin=12*mm)
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=15*mm, leftMargin=15*mm, topMargin=15*mm, bottomMargin=15*mm)
     elems = []
     
-    title_style = ParagraphStyle('title', fontSize=14, alignment=1, textColor=colors.HexColor("#0B5FFF"))
-    elems.append(Paragraph("HOLERITE - Folha de Pagamento", title_style))
-    elems.append(Spacer(1, 6))
+    # Estilos
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle('title', 
+        fontSize=16, 
+        alignment=1, 
+        textColor=colors.HexColor("#1E3A8A"),
+        fontName='Helvetica-Bold',
+        spaceAfter=6
+    )
     
-    info = [
-        ["Funcionário:", emp.get('name', ''), "CPF:", emp.get('cpf', '') or ""],
-        ["Cargo:", emp.get('role', '') or "", "Admissão:", emp.get('admission', '') or ""]
-    ]
-    elems.append(Table(info, colWidths=[40*mm, 70*mm, 25*mm, 40*mm]))
+    subtitle_style = ParagraphStyle('subtitle', 
+        fontSize=10, 
+        alignment=1, 
+        textColor=colors.black,
+        spaceAfter=12
+    )
+    
+    # Cabeçalho
+    elems.append(Paragraph("DEMONSTRATIVO DE PAGAMENTO", title_style))
+    elems.append(Paragraph(f"Período: {datetime.now().strftime('%B/%Y').upper()}", subtitle_style))
     elems.append(Spacer(1, 8))
     
+    # Dados do Funcionário
     salary = float(emp.get('salary_bruto', 0.0))
     other = float(emp.get('other_deductions', 0.0))
     dependents = int(emp.get('dependents', 0))
+    benefits = float(emp.get('benefits', 0.0))
     
-    inss_total, _ = calc_inss(salary)
+    inss_total, inss_details = calc_inss(salary)
     ir_total, ir_rate, ir_parcela, base_ir = calc_irrf(salary, inss_total, other, dependents)
-    liquido = round(salary - (inss_total + ir_total + other), 2)
     
-    rows = [["Descrição", "Proventos", "Descontos"],
-            ["Salário Base", money(salary), ""]]
+    # Tabela de dados do funcionário
+    func_data = [
+        ["Cadastro:", emp.get('id', '')[:8], "Nome:", emp.get('name', '')],
+        ["CPF:", emp.get('cpf', '') or "N/A", "Cargo:", emp.get('role', '') or "N/A"],
+        ["Admissão:", emp.get('admission', '') or "N/A", "Dependentes:", str(dependents)]
+    ]
     
+    func_table = Table(func_data, colWidths=[25*mm, 65*mm, 25*mm, 65*mm])
+    func_table.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("FONTNAME", (2, 0), (2, -1), "Helvetica-Bold"),
+        ("TEXTCOLOR", (0, 0), (-1, -1), colors.black),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CCCCCC")),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#F3F4F6")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#F3F4F6")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elems.append(func_table)
+    elems.append(Spacer(1, 12))
+    
+    # Tabela de Eventos (Proventos e Descontos)
+    events_header = ["Evento", "Descrição", "Referência", "Proventos", "Descontos"]
+    events_data = [events_header]
+    
+    # Proventos
+    events_data.append(["001", "Salário Base", "30 Dias", money(salary), ""])
+    
+    if benefits > 0:
+        events_data.append(["002", "Benefícios", "", money(benefits), ""])
+    
+    # Descontos
     if inss_total > 0:
-        rows.append(["INSS (total calculado)", "", money(inss_total)])
+        events_data.append(["101", "INSS", f"{inss_total/salary*100:.2f}%", "", money(inss_total)])
+    
     if ir_total > 0:
-        rows.append([f"IRRF ({int(ir_rate*100)}%)", "", money(ir_total)])
-        rows.append(["Parcela a deduzir (IRRF)", "", money(ir_parcela)])
+        events_data.append(["102", f"IRRF", f"{int(ir_rate*100)}%", "", money(ir_total)])
+    
     if other > 0:
-        rows.append(["Outras deduções", "", money(other)])
+        events_data.append(["103", "Outras Deduções", "", "", money(other)])
     
-    rows.append(["Total Descontos", "", money(round(inss_total + ir_total + other, 2))])
-    rows.append(["Salário Líquido", money(liquido), ""])
+    # Totais
+    total_proventos = salary + benefits
+    total_descontos = round(inss_total + ir_total + other, 2)
+    liquido = round(total_proventos - total_descontos, 2)
     
-    t = Table(rows, colWidths=[90*mm, 45*mm, 45*mm])
-    style = TableStyle([
-        ("BACKGROUND", (0, 0), (2, 0), colors.HexColor("#0B5FFF")),
-        ("TEXTCOLOR", (0, 0), (2, 0), colors.white),
-        ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#DDDDDD"))
-    ])
-    t.setStyle(style)
-    elems.append(t)
+    events_data.append(["", "TOTAIS", "", money(total_proventos), money(total_descontos)])
+    
+    events_table = Table(events_data, colWidths=[20*mm, 70*mm, 30*mm, 30*mm, 30*mm])
+    events_table.setStyle(TableStyle([
+        # Cabeçalho
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A8A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 10),
+        ("ALIGN", (0, 0), (-1, 0), "CENTER"),
+        
+        # Corpo da tabela
+        ("FONTNAME", (0, 1), (-1, -2), "Helvetica"),
+        ("FONTSIZE", (0, 1), (-1, -2), 9),
+        ("ALIGN", (0, 1), (2, -1), "LEFT"),
+        ("ALIGN", (3, 1), (-1, -1), "RIGHT"),
+        
+        # Linha de totais
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#F3F4F6")),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, -1), (-1, -1), 10),
+        
+        # Bordas
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CCCCCC")),
+        ("LINEABOVE", (0, -1), (-1, -1), 1.5, colors.HexColor("#1E3A8A")),
+        
+        # Padding
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    elems.append(events_table)
+    elems.append(Spacer(1, 12))
+    
+    # Resumo Final
+    resumo_data = [
+        ["TOTAL DE PROVENTOS:", money(total_proventos)],
+        ["TOTAL DE DESCONTOS:", money(total_descontos)],
+        ["VALOR LÍQUIDO A RECEBER:", money(liquido)]
+    ]
+    
+    resumo_table = Table(resumo_data, colWidths=[130*mm, 50*mm])
+    resumo_table.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("FONTNAME", (1, 0), (1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 1), 10),
+        ("FONTSIZE", (0, 2), (-1, 2), 12),
+        ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+        ("TEXTCOLOR", (0, 2), (-1, 2), colors.HexColor("#059669")),
+        ("BACKGROUND", (0, 2), (-1, 2), colors.HexColor("#D1FAE5")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CCCCCC")),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elems.append(resumo_table)
+    elems.append(Spacer(1, 15))
+    
+    # Bases de cálculo
+    bases_data = [
+        ["Salário Base", "Sal. Cont. INSS", "Base Cálc. FGTS", "FGTS Mês (8%)", "Base IRRF", "Dependentes"],
+        [money(salary), money(salary), money(salary), money(salary * 0.08), money(base_ir), str(dependents)]
+    ]
+    
+    bases_table = Table(bases_data, colWidths=[30*mm, 30*mm, 30*mm, 30*mm, 30*mm, 30*mm])
+    bases_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTNAME", (0, 1), (-1, 1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CCCCCC")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elems.append(bases_table)
+    elems.append(Spacer(1, 15))
+    
+    # Linha de assinatura
+    elems.append(Spacer(1, 8))
+    assinatura_style = ParagraphStyle('assinatura', fontSize=9, textColor=colors.black)
+    elems.append(Paragraph(f"Recebi em: ____/____/______", assinatura_style))
+    elems.append(Spacer(1, 10))
+    elems.append(Paragraph("_____________________________________", assinatura_style))
+    elems.append(Paragraph("Assinatura do Funcionário", assinatura_style))
     
     doc.build(elems)
     buffer.seek(0)
