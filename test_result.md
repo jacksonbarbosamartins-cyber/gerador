@@ -101,3 +101,61 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Testar a aplicação de contabilidade completa focando nas novas funcionalidades: 1) Página Produtos/Vendas - verificar vendas registradas, botão de deletar vendas com confirmação; 2) Página Lançamentos Contábeis - Razonetes - verificar exibição em formato T com cores corretas para débito/crédito baseado no tipo de conta"
+
+frontend:
+  - task: "Sales Delete Functionality"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Products.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Initial testing setup - need to verify sales delete functionality with confirmation popup"
+
+  - task: "Razonetes T-Account Display"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Accounting.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Initial testing setup - need to verify razonetes display in T format with correct colors for debit/credit based on account type"
+
+  - task: "Navigation Between Pages"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/Layout.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Initial testing setup - need to verify navigation between Products/Sales and Accounting pages"
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: true
+
+test_plan:
+  current_focus:
+    - "Sales Delete Functionality"
+    - "Razonetes T-Account Display"
+    - "Navigation Between Pages"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "Starting comprehensive testing of accounting application focusing on sales deletion and razonetes display functionality. Will test navigation, sales table with delete buttons, and T-account format with proper color coding."
