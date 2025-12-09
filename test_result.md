@@ -157,13 +157,14 @@ metadata:
   run_ui: true
 
 test_plan:
-  current_focus:
-    - "Sales Delete Functionality"
-    - "Razonetes T-Account Display"
-    - "Navigation Between Pages"
+  current_focus: []
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
+  completed_tasks:
+    - "Sales Delete Functionality"
+    - "Razonetes T-Account Display"
+    - "Navigation Between Pages"
 
 agent_communication:
     - agent: "testing"
