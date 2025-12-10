@@ -1017,6 +1017,62 @@ async def get_trial_balance():
         **totals
     }
 
+# Balanço Patrimonial
+@api_router.get("/balance-sheet")
+async def get_balance_sheet():
+    accounts = await db.accounts.find({}, {"_id": 0}).to_list(1000)
+    
+    # Estrutura do balanço
+    balance_sheet = {
+        "ativo": {
+            "circulante": [],
+            "nao_circulante": [],
+            "total": 0.0
+        },
+        "passivo": {
+            "circulante": [],
+            "nao_circulante": [],
+            "total": 0.0
+        },
+        "patrimonio_liquido": {
+            "contas": [],
+            "total": 0.0
+        }
+    }
+    
+    for acc in accounts:
+        balance = acc.get("balance", 0.0)
+        acc_type = acc.get("type")
+        category = acc.get("category", "Circulante")
+        
+        if acc_type == "Ativo":
+            # Ativo tem natureza devedora
+            if category == "Circulante":
+                balance_sheet["ativo"]["circulante"].append({**acc, "valor": balance})
+            else:
+                balance_sheet["ativo"]["nao_circulante"].append({**acc, "valor": balance})
+            balance_sheet["ativo"]["total"] += balance
+            
+        elif acc_type == "Passivo":
+            # Passivo tem natureza credora
+            if category == "Circulante":
+                balance_sheet["passivo"]["circulante"].append({**acc, "valor": balance})
+            else:
+                balance_sheet["passivo"]["nao_circulante"].append({**acc, "valor": balance})
+            balance_sheet["passivo"]["total"] += balance
+            
+        elif acc_type == "Patrimônio Líquido":
+            balance_sheet["patrimonio_liquido"]["contas"].append({**acc, "valor": balance})
+            balance_sheet["patrimonio_liquido"]["total"] += balance
+    
+    # Calcular total do lado direito (Passivo + PL)
+    total_passivo_pl = balance_sheet["passivo"]["total"] + balance_sheet["patrimonio_liquido"]["total"]
+    
+    return {
+        **balance_sheet,
+        "total_passivo_pl": total_passivo_pl
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
