@@ -45,6 +45,9 @@ const Accounting = () => {
       } else if (view === 'balance') {
         const balanceRes = await api.getTrialBalance();
         setTrialBalance(balanceRes.data);
+      } else if (view === 'balanco') {
+        const balanceSheetRes = await api.getBalanceSheet();
+        setBalanceSheet(balanceSheetRes.data);
       } else if (view === 'ledger' && selectedAccount) {
         const ledgerRes = await api.getLedger(selectedAccount);
         setLedger(ledgerRes.data);
