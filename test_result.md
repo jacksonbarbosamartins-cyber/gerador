@@ -105,50 +105,65 @@
 user_problem_statement: "Testar a nova funcionalidade de Balanço Patrimonial na aplicação de contabilidade: 1) Navegação para Balanço Patrimonial a partir da página Lançamentos Contábeis; 2) Verificar estrutura em 2 colunas (Ativo à esquerda, Passivo+PL à direita); 3) Verificar equação contábil fundamental; 4) Verificar formatação monetária e cores corretas"
 
 frontend:
-  - task: "Sales Delete Functionality"
+  - task: "Balance Sheet Navigation"
     implemented: true
-    working: true
-    file: "/app/frontend/src/pages/Products.js"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: false
-    status_history:
-        - working: "NA"
-          agent: "testing"
-          comment: "Initial testing setup - need to verify sales delete functionality with confirmation popup"
-        - working: true
-          agent: "testing"
-          comment: "✅ TESTED SUCCESSFULLY: Sales delete functionality working correctly. Found sales table with 2 records and 2 delete buttons (🗑️). Confirmation dialog appears with correct message '🗑️ Tem certeza que deseja deletar esta venda?' when delete button is clicked. Delete functionality is properly implemented with confirmation popup as required."
-
-  - task: "Razonetes T-Account Display"
-    implemented: true
-    working: true
+    working: "NA"
     file: "/app/frontend/src/pages/Accounting.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
         - working: "NA"
           agent: "testing"
-          comment: "Initial testing setup - need to verify razonetes display in T format with correct colors for debit/credit based on account type"
-        - working: true
-          agent: "testing"
-          comment: "✅ TESTED SUCCESSFULLY: Razonetes (T-Accounts) functionality working perfectly. Found 8 T-accounts displayed in proper T format with DÉBITO (left) and CRÉDITO (right) sections. Color coding is correctly implemented (text-red-600 for Passivo accounts, text-green-600 for Ativo accounts). Each razonete shows: account code and name in header, separate DÉBITO/CRÉDITO sections, totals for each side, and final balance. BANCO and FORNECEDOR accounts are visible as expected."
+          comment: "Initial testing setup - need to verify navigation to Balance Sheet from Accounting page with green/teal button '📊 Balanço Patrimonial'"
 
-  - task: "Navigation Between Pages"
+  - task: "Balance Sheet Structure"
     implemented: true
-    working: true
-    file: "/app/frontend/src/components/Layout.js"
+    working: "NA"
+    file: "/app/frontend/src/pages/Accounting.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Initial testing setup - need to verify 2-column layout with Assets (left) and Liabilities+Equity (right), proper titles and sections"
+
+  - task: "Balance Sheet Content"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Accounting.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Initial testing setup - need to verify all required sections: Ativo Circulante, Ativo Não Circulante, Passivo Circulante, Passivo Não Circulante, Patrimônio Líquido with proper totals"
+
+  - task: "Accounting Equation Display"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Accounting.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Initial testing setup - need to verify fundamental accounting equation section showing ATIVO = PASSIVO + PATRIMÔNIO LÍQUIDO with calculated values and balance status"
+
+  - task: "Balance Sheet Formatting"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Accounting.js"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
         - working: "NA"
           agent: "testing"
-          comment: "Initial testing setup - need to verify navigation between Products/Sales and Accounting pages"
-        - working: true
-          agent: "testing"
-          comment: "✅ TESTED SUCCESSFULLY: Navigation between pages working correctly. Successfully navigated from Dashboard to Products/Sales page and to Accounting page. Sidebar navigation is functional and pages load properly with correct content."
+          comment: "Initial testing setup - need to verify monetary formatting (R$ X.XXX,XX), color coding (green for Assets, red for Liabilities, blue for Equity), and no negative values displayed"
 
 metadata:
   created_by: "testing_agent"
