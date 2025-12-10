@@ -366,7 +366,7 @@ def generate_holerite_pdf(emp: dict) -> BytesIO:
     
     # Bases de cálculo
     bases_data = [
-        ["Salário Base", "Sal. Cont. INSS", "Base Cálc. FGTS", "FGTS Mês (8%)", "Base IRRF", "Dependentes"],
+        ["Salário Base", "Base INSS", "Base FGTS", "FGTS Mês (8%)", "Base IRRF", "Dependentes"],
         [money(salary), money(salary), money(salary), money(salary * 0.08), money(base_ir), str(dependents)]
     ]
     
