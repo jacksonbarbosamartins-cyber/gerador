@@ -71,6 +71,7 @@ export const api = {
   
   getLedger: (accountId) => axiosInstance.get(`${API}/ledger/${accountId}`),
   getTrialBalance: () => axiosInstance.get(`${API}/trial-balance`),
+  getBalanceSheet: () => axiosInstance.get(`${API}/balance-sheet`),
 };
 
 export const formatMoney = (value) => {
