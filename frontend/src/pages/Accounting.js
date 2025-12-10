@@ -257,6 +257,16 @@ const Accounting = () => {
           >
             🧮 Razonetes
           </button>
+          <button
+            onClick={() => setView('balanco')}
+            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
+              view === 'balanco'
+                ? 'bg-gradient-to-r from-teal-500 to-teal-600 text-white shadow-lg'
+                : 'bg-white text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            📊 Balanço Patrimonial
+          </button>
           {view === 'ledger' && (
             <button
               onClick={() => setView('entries')}
