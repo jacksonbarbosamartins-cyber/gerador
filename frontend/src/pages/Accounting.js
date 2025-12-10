@@ -640,6 +640,212 @@ const Accounting = () => {
         </div>
       )}
 
+      {/* VIEW: Balanço Patrimonial */}
+      {view === 'balanco' && balanceSheet && (
+        <div>
+          <h2 className="text-3xl font-bold text-gray-800 mb-6">📊 Balanço Patrimonial</h2>
+          <p className="text-gray-600 mb-6">
+            💡 <strong>Balanço Patrimonial</strong> demonstra a posição financeira em um determinado momento, mostrando Ativos, Passivos e Patrimônio Líquido.
+          </p>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* LADO ESQUERDO - ATIVO */}
+            <div>
+              <div className="card shadow-xl bg-gradient-to-br from-green-50 to-blue-50">
+                <h3 className="text-2xl font-bold text-green-700 mb-4 pb-3 border-b-2 border-green-300">
+                  💰 ATIVO
+                </h3>
+                
+                {/* Ativo Circulante */}
+                <div className="mb-6">
+                  <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                    Ativo Circulante
+                  </h4>
+                  {balanceSheet.ativo.circulante.length === 0 ? (
+                    <p className="text-sm text-gray-500 italic ml-4">Nenhuma conta</p>
+                  ) : (
+                    <div className="space-y-2 ml-4">
+                      {balanceSheet.ativo.circulante.map((acc) => (
+                        <div key={acc.id} className="flex justify-between items-center py-2 border-b border-gray-200">
+                          <div>
+                            <span className="text-xs text-gray-500 font-mono">{acc.code}</span>
+                            <span className="ml-2 text-sm font-semibold text-gray-700">{acc.name}</span>
+                          </div>
+                          <span className="text-sm font-bold text-green-600">{formatMoney(acc.valor)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                
+                {/* Ativo Não Circulante */}
+                <div className="mb-4">
+                  <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span className="w-2 h-2 bg-green-700 rounded-full"></span>
+                    Ativo Não Circulante
+                  </h4>
+                  {balanceSheet.ativo.nao_circulante.length === 0 ? (
+                    <p className="text-sm text-gray-500 italic ml-4">Nenhuma conta</p>
+                  ) : (
+                    <div className="space-y-2 ml-4">
+                      {balanceSheet.ativo.nao_circulante.map((acc) => (
+                        <div key={acc.id} className="flex justify-between items-center py-2 border-b border-gray-200">
+                          <div>
+                            <span className="text-xs text-gray-500 font-mono">{acc.code}</span>
+                            <span className="ml-2 text-sm font-semibold text-gray-700">{acc.name}</span>
+                          </div>
+                          <span className="text-sm font-bold text-green-700">{formatMoney(acc.valor)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                
+                {/* Total Ativo */}
+                <div className="mt-6 pt-4 border-t-4 border-green-600 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg p-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-lg font-bold">TOTAL DO ATIVO</span>
+                    <span className="text-2xl font-bold">{formatMoney(balanceSheet.ativo.total)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            {/* LADO DIREITO - PASSIVO + PATRIMÔNIO LÍQUIDO */}
+            <div className="space-y-6">
+              {/* PASSIVO */}
+              <div className="card shadow-xl bg-gradient-to-br from-red-50 to-orange-50">
+                <h3 className="text-2xl font-bold text-red-700 mb-4 pb-3 border-b-2 border-red-300">
+                  📋 PASSIVO
+                </h3>
+                
+                {/* Passivo Circulante */}
+                <div className="mb-6">
+                  <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span className="w-2 h-2 bg-red-500 rounded-full"></span>
+                    Passivo Circulante
+                  </h4>
+                  {balanceSheet.passivo.circulante.length === 0 ? (
+                    <p className="text-sm text-gray-500 italic ml-4">Nenhuma conta</p>
+                  ) : (
+                    <div className="space-y-2 ml-4">
+                      {balanceSheet.passivo.circulante.map((acc) => (
+                        <div key={acc.id} className="flex justify-between items-center py-2 border-b border-gray-200">
+                          <div>
+                            <span className="text-xs text-gray-500 font-mono">{acc.code}</span>
+                            <span className="ml-2 text-sm font-semibold text-gray-700">{acc.name}</span>
+                          </div>
+                          <span className="text-sm font-bold text-red-600">{formatMoney(acc.valor)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                
+                {/* Passivo Não Circulante */}
+                <div className="mb-4">
+                  <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span className="w-2 h-2 bg-red-700 rounded-full"></span>
+                    Passivo Não Circulante
+                  </h4>
+                  {balanceSheet.passivo.nao_circulante.length === 0 ? (
+                    <p className="text-sm text-gray-500 italic ml-4">Nenhuma conta</p>
+                  ) : (
+                    <div className="space-y-2 ml-4">
+                      {balanceSheet.passivo.nao_circulante.map((acc) => (
+                        <div key={acc.id} className="flex justify-between items-center py-2 border-b border-gray-200">
+                          <div>
+                            <span className="text-xs text-gray-500 font-mono">{acc.code}</span>
+                            <span className="ml-2 text-sm font-semibold text-gray-700">{acc.name}</span>
+                          </div>
+                          <span className="text-sm font-bold text-red-700">{formatMoney(acc.valor)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                
+                {/* Total Passivo */}
+                <div className="mt-4 pt-3 border-t-2 border-red-400">
+                  <div className="flex justify-between items-center">
+                    <span className="text-base font-bold text-gray-800">Total do Passivo</span>
+                    <span className="text-lg font-bold text-red-700">{formatMoney(balanceSheet.passivo.total)}</span>
+                  </div>
+                </div>
+              </div>
+              
+              {/* PATRIMÔNIO LÍQUIDO */}
+              <div className="card shadow-xl bg-gradient-to-br from-blue-50 to-indigo-50">
+                <h3 className="text-2xl font-bold text-blue-700 mb-4 pb-3 border-b-2 border-blue-300">
+                  🏦 PATRIMÔNIO LÍQUIDO
+                </h3>
+                
+                {balanceSheet.patrimonio_liquido.contas.length === 0 ? (
+                  <p className="text-sm text-gray-500 italic">Nenhuma conta</p>
+                ) : (
+                  <div className="space-y-2">
+                    {balanceSheet.patrimonio_liquido.contas.map((acc) => (
+                      <div key={acc.id} className="flex justify-between items-center py-2 border-b border-gray-200">
+                        <div>
+                          <span className="text-xs text-gray-500 font-mono">{acc.code}</span>
+                          <span className="ml-2 text-sm font-semibold text-gray-700">{acc.name}</span>
+                        </div>
+                        <span className="text-sm font-bold text-blue-600">{formatMoney(acc.valor)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Total PL */}
+                <div className="mt-4 pt-3 border-t-2 border-blue-400">
+                  <div className="flex justify-between items-center">
+                    <span className="text-base font-bold text-gray-800">Total do Patrimônio Líquido</span>
+                    <span className="text-lg font-bold text-blue-700">{formatMoney(balanceSheet.patrimonio_liquido.total)}</span>
+                  </div>
+                </div>
+              </div>
+              
+              {/* TOTAL PASSIVO + PL */}
+              <div className="bg-gradient-to-r from-red-600 to-blue-600 text-white rounded-lg p-4 shadow-xl">
+                <div className="flex justify-between items-center">
+                  <span className="text-lg font-bold">TOTAL PASSIVO + PL</span>
+                  <span className="text-2xl font-bold">{formatMoney(balanceSheet.total_passivo_pl)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Verificação da Equação Contábil */}
+          <div className="card mt-6 shadow-xl">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">⚖️ Equação Fundamental da Contabilidade</h3>
+            <div className="bg-gradient-to-r from-purple-100 to-blue-100 p-6 rounded-lg">
+              <div className="text-center text-2xl font-bold text-gray-800">
+                ATIVO = PASSIVO + PATRIMÔNIO LÍQUIDO
+              </div>
+              <div className="text-center mt-4 text-xl">
+                <span className="text-green-700 font-bold">{formatMoney(balanceSheet.ativo.total)}</span>
+                <span className="mx-4">=</span>
+                <span className="text-red-700 font-bold">{formatMoney(balanceSheet.passivo.total)}</span>
+                <span className="mx-2">+</span>
+                <span className="text-blue-700 font-bold">{formatMoney(balanceSheet.patrimonio_liquido.total)}</span>
+              </div>
+              <div className="text-center mt-4">
+                {Math.abs(balanceSheet.ativo.total - balanceSheet.total_passivo_pl) < 0.01 ? (
+                  <span className="text-green-600 font-bold text-lg flex items-center justify-center gap-2">
+                    ✅ Balanço FECHADO - Equação contábil está correta!
+                  </span>
+                ) : (
+                  <span className="text-red-600 font-bold text-lg flex items-center justify-center gap-2">
+                    ⚠️ Diferença: {formatMoney(Math.abs(balanceSheet.ativo.total - balanceSheet.total_passivo_pl))}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal: Nova Conta */}
       {showAccountModal && (
         <div className="modal-overlay" onClick={() => setShowAccountModal(false)}>
