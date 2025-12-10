@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Testar a aplicação de contabilidade completa focando nas novas funcionalidades: 1) Página Produtos/Vendas - verificar vendas registradas, botão de deletar vendas com confirmação; 2) Página Lançamentos Contábeis - Razonetes - verificar exibição em formato T com cores corretas para débito/crédito baseado no tipo de conta"
+user_problem_statement: "Testar a nova funcionalidade de Balanço Patrimonial na aplicação de contabilidade: 1) Navegação para Balanço Patrimonial a partir da página Lançamentos Contábeis; 2) Verificar estrutura em 2 colunas (Ativo à esquerda, Passivo+PL à direita); 3) Verificar equação contábil fundamental; 4) Verificar formatação monetária e cores corretas"
 
 frontend:
   - task: "Sales Delete Functionality"
