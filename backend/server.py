@@ -231,7 +231,16 @@ def generate_holerite_pdf(emp: dict) -> BytesIO:
     
     # Cabeçalho
     elems.append(Paragraph("DEMONSTRATIVO DE PAGAMENTO", title_style))
-    elems.append(Paragraph(f"Período: {datetime.now().strftime('%B/%Y').upper()}", subtitle_style))
+    meses_pt = {
+        'January': 'Janeiro', 'February': 'Fevereiro', 'March': 'Março',
+        'April': 'Abril', 'May': 'Maio', 'June': 'Junho',
+        'July': 'Julho', 'August': 'Agosto', 'September': 'Setembro',
+        'October': 'Outubro', 'November': 'Novembro', 'December': 'Dezembro'
+    }
+    mes_atual = datetime.now().strftime('%B')
+    ano_atual = datetime.now().strftime('%Y')
+    mes_pt = meses_pt.get(mes_atual, mes_atual)
+    elems.append(Paragraph(f"Período: {mes_pt}/{ano_atual}", subtitle_style))
     elems.append(Spacer(1, 8))
     
     # Dados do Funcionário
