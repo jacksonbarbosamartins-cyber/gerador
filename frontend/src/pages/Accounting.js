@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { api, formatMoney } from '../utils/api';
 
 const Accounting = () => {
-  const [view, setView] = useState('entries'); // entries, accounts, ledger, balance, razonetes
+  const [view, setView] = useState('entries'); // entries, accounts, ledger, balance, razonetes, balanco
   const [accounts, setAccounts] = useState([]);
   const [entries, setEntries] = useState([]);
   const [trialBalance, setTrialBalance] = useState(null);
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [ledger, setLedger] = useState(null);
   const [razonetes, setRazonetes] = useState(null);
+  const [balanceSheet, setBalanceSheet] = useState(null);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showEntryModal, setShowEntryModal] = useState(false);
   const [loading, setLoading] = useState(true);
