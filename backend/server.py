@@ -1046,24 +1046,28 @@ async def get_balance_sheet():
         category = acc.get("category", "Circulante")
         
         if acc_type == "Ativo":
-            # Ativo tem natureza devedora
+            # Ativo tem natureza devedora - saldo positivo representa valores a receber/bens
+            valor_ativo = abs(balance)  # Sempre mostrar valor positivo no Balanço
             if category == "Circulante":
-                balance_sheet["ativo"]["circulante"].append({**acc, "valor": balance})
+                balance_sheet["ativo"]["circulante"].append({**acc, "valor": valor_ativo})
             else:
-                balance_sheet["ativo"]["nao_circulante"].append({**acc, "valor": balance})
-            balance_sheet["ativo"]["total"] += balance
+                balance_sheet["ativo"]["nao_circulante"].append({**acc, "valor": valor_ativo})
+            balance_sheet["ativo"]["total"] += valor_ativo
             
         elif acc_type == "Passivo":
-            # Passivo tem natureza credora
+            # Passivo tem natureza credora - saldo positivo representa obrigações
+            valor_passivo = abs(balance)  # Sempre mostrar valor positivo no Balanço
             if category == "Circulante":
-                balance_sheet["passivo"]["circulante"].append({**acc, "valor": balance})
+                balance_sheet["passivo"]["circulante"].append({**acc, "valor": valor_passivo})
             else:
-                balance_sheet["passivo"]["nao_circulante"].append({**acc, "valor": balance})
-            balance_sheet["passivo"]["total"] += balance
+                balance_sheet["passivo"]["nao_circulante"].append({**acc, "valor": valor_passivo})
+            balance_sheet["passivo"]["total"] += valor_passivo
             
         elif acc_type == "Patrimônio Líquido":
-            balance_sheet["patrimonio_liquido"]["contas"].append({**acc, "valor": balance})
-            balance_sheet["patrimonio_liquido"]["total"] += balance
+            # PL tem natureza credora - saldo positivo representa recursos próprios
+            valor_pl = abs(balance)  # Sempre mostrar valor positivo no Balanço
+            balance_sheet["patrimonio_liquido"]["contas"].append({**acc, "valor": valor_pl})
+            balance_sheet["patrimonio_liquido"]["total"] += valor_pl
     
     # Calcular total do lado direito (Passivo + PL)
     total_passivo_pl = balance_sheet["passivo"]["total"] + balance_sheet["patrimonio_liquido"]["total"]
