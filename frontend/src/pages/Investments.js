@@ -823,7 +823,6 @@ const Investments = () => {
         </div>
       )}
     </div>
-  }
   );
 };
 
