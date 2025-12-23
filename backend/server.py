@@ -144,6 +144,21 @@ class Config(BaseModel):
 class ConfigUpdate(BaseModel):
     iva_rate: float
 
+# ============ MODELOS DE INVESTIMENTOS ============
+class Investment(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    initial_investment: float  # Investimento inicial
+    cash_flows: List[float]  # Fluxos de caixa por período
+    discount_rate: float  # Taxa de desconto anual (%)
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class InvestmentCreate(BaseModel):
+    name: str
+    initial_investment: float
+    cash_flows: List[float]
+    discount_rate: float
+
 # ============ MODELOS CONTÁBEIS (Livro Razão) ============
 class Account(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
