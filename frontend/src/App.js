@@ -12,6 +12,7 @@ import Accounting from './pages/Accounting';
 import DRE from './pages/DRE';
 import Indicators from './pages/Indicators';
 import LaborRights from './pages/LaborRights';
+import Investments from './pages/Investments';
 import './App.css';
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
           <Route path="/dre" element={<DRE />} />
           <Route path="/indicators" element={<Indicators />} />
           <Route path="/labor-rights" element={<LaborRights />} />
+          <Route path="/investments" element={<Investments />} />
         </Routes>
       </Layout>
     </BrowserRouter>
