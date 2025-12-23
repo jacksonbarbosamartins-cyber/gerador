@@ -123,44 +123,15 @@ const Investments = () => {
         <h1 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent mb-2">
           💰 Análise de Investimentos
         </h1>
-        <p className="text-gray-600 text-base sm:text-lg">Ferramentas de Análise Financeira</p>
+        <p className="text-gray-600 text-base sm:text-lg">Payback Simples e Descontado</p>
       </div>
 
-      {/* Navegação entre Abas */}
-      <div className="card mb-8 bg-gradient-to-r from-gray-50 to-purple-50 shadow-xl">
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={() => setView('payback')}
-            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-              view === 'payback'
-                ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            📊 Payback (VPL/TIR)
-          </button>
-          <button
-            onClick={() => setView('juros-compostos')}
-            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-              view === 'juros-compostos'
-                ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            💹 Juros Compostos
-          </button>
-        </div>
+      {/* Botão Novo Investimento */}
+      <div className="mb-6">
+        <button onClick={() => setShowModal(true)} className="btn-primary shadow-lg">
+          ➕ Novo Projeto de Investimento
+        </button>
       </div>
-
-      {/* VIEW: Payback */}
-      {view === 'payback' && (
-        <div>
-          {/* Botão Novo Investimento */}
-          <div className="mb-6">
-            <button onClick={() => setShowModal(true)} className="btn-primary shadow-lg">
-              ➕ Novo Projeto de Investimento
-            </button>
-          </div>
 
           {/* Lista de Investimentos */}
           <div className="card shadow-xl mb-8">
