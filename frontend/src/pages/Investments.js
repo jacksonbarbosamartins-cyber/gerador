@@ -351,8 +351,7 @@ const Investments = () => {
         </div>
       )}
 
-      {/* VIEW: Juros Compostos */}
-      {view === 'juros-compostos' && (
+      {/* Modal Novo Investimento */}
         <div>
           <div className="card shadow-xl mb-8 bg-gradient-to-br from-green-50 to-blue-50">
             <h2 className="text-3xl font-bold text-gray-800 mb-6">
