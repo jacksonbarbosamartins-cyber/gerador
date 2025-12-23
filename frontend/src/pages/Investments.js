@@ -230,8 +230,8 @@ const Investments = () => {
             </button>
           </div>
 
-      {/* Lista de Investimentos */}
-      <div className="card shadow-xl mb-8">
+          {/* Lista de Investimentos */}
+          <div className="card shadow-xl mb-8">
         <h2 className="text-2xl font-bold text-gray-800 mb-4">📊 Projetos Cadastrados</h2>
         {investments.length === 0 ? (
           <div className="alert-info">
