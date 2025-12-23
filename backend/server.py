@@ -1032,6 +1032,116 @@ async def get_trial_balance():
         **totals
     }
 
+# ============ ENDPOINTS DE INVESTIMENTOS ============
+
+@api_router.post("/investments", response_model=Investment)
+async def create_investment(input: InvestmentCreate):
+    inv = Investment(**input.model_dump())
+    doc = inv.model_dump()
+    await db.investments.insert_one(doc)
+    return inv
+
+@api_router.get("/investments", response_model=List[Investment])
+async def get_investments():
+    investments = await db.investments.find({}, {"_id": 0}).to_list(1000)
+    return investments
+
+@api_router.get("/investments/{inv_id}")
+async def get_investment_analysis(inv_id: str):
+    inv = await db.investments.find_one({"id": inv_id}, {"_id": 0})
+    if not inv:
+        raise HTTPException(status_code=404, detail="Investimento não encontrado")
+    
+    initial_investment = inv["initial_investment"]
+    cash_flows = inv["cash_flows"]
+    discount_rate = inv["discount_rate"] / 100  # Converter % para decimal
+    
+    # Cálculo do Payback Simples
+    accumulated_simple = 0
+    payback_simple = None
+    accumulated_simple_array = []
+    
+    for i, flow in enumerate(cash_flows):
+        accumulated_simple += flow
+        accumulated_simple_array.append(accumulated_simple)
+        if accumulated_simple >= initial_investment and payback_simple is None:
+            # Interpolação para período exato
+            if i > 0:
+                excess = accumulated_simple - initial_investment
+                payback_simple = i + 1 - (excess / flow)
+            else:
+                payback_simple = (initial_investment / flow) if flow > 0 else None
+    
+    # Se não recuperou o investimento
+    if payback_simple is None:
+        payback_simple = "Não recupera" if accumulated_simple < initial_investment else len(cash_flows)
+    
+    # Cálculo do Payback Descontado (VPL)
+    accumulated_discounted = 0
+    payback_discounted = None
+    accumulated_discounted_array = []
+    npv = -initial_investment  # VPL começa negativo (investimento inicial)
+    
+    for i, flow in enumerate(cash_flows):
+        period = i + 1
+        discounted_flow = flow / ((1 + discount_rate) ** period)
+        accumulated_discounted += discounted_flow
+        accumulated_discounted_array.append(accumulated_discounted)
+        npv += discounted_flow
+        
+        if accumulated_discounted >= initial_investment and payback_discounted is None:
+            # Interpolação para período exato
+            if i > 0:
+                excess = accumulated_discounted - initial_investment
+                payback_discounted = i + 1 - (excess / discounted_flow)
+            else:
+                payback_discounted = (initial_investment / discounted_flow) if discounted_flow > 0 else None
+    
+    # Se não recuperou o investimento
+    if payback_discounted is None:
+        payback_discounted = "Não recupera" if accumulated_discounted < initial_investment else len(cash_flows)
+    
+    # Calcular TIR (Taxa Interna de Retorno) - aproximação
+    tir = None
+    try:
+        # Tentativa simples de calcular TIR por aproximação
+        all_flows = [-initial_investment] + cash_flows
+        # Usar método da bissecção simplificado
+        low, high = -0.99, 10.0
+        for _ in range(100):
+            mid = (low + high) / 2
+            npv_test = sum([flow / ((1 + mid) ** i) for i, flow in enumerate(all_flows)])
+            if abs(npv_test) < 0.01:
+                tir = mid * 100  # Converter para %
+                break
+            if npv_test > 0:
+                low = mid
+            else:
+                high = mid
+    except:
+        tir = None
+    
+    return {
+        "investment": inv,
+        "analysis": {
+            "payback_simple": payback_simple,
+            "payback_discounted": payback_discounted,
+            "npv": round(npv, 2),
+            "tir": round(tir, 2) if tir else None,
+            "accumulated_simple": accumulated_simple_array,
+            "accumulated_discounted": accumulated_discounted_array,
+            "total_return_simple": round(accumulated_simple, 2),
+            "total_return_discounted": round(accumulated_discounted, 2)
+        }
+    }
+
+@api_router.delete("/investments/{inv_id}")
+async def delete_investment(inv_id: str):
+    result = await db.investments.delete_one({"id": inv_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Investimento não encontrado")
+    return {"message": "Investimento deletado"}
+
 # Balanço Patrimonial
 @api_router.get("/balance-sheet")
 async def get_balance_sheet():
