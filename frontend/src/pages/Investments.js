@@ -115,6 +115,64 @@ const Investments = () => {
     }
   };
 
+  const calcularJurosCompostos = () => {
+    const C = parseFloat(jurosForm.capital_inicial);
+    const i = parseFloat(jurosForm.taxa_juros) / 100;
+    const t = parseInt(jurosForm.tempo);
+    const aporteMensal = parseFloat(jurosForm.aporte_mensal);
+    
+    // Cálculo sem aportes: M = C × (1 + i)^t
+    const montanteSemAporte = C * Math.pow(1 + i, t);
+    const jurosSemAporte = montanteSemAporte - C;
+    
+    // Cálculo com aportes mensais (se houver)
+    let evolucao = [];
+    let saldoComAporte = C;
+    let saldoSemAporte = C;
+    let totalAportes = C;
+    
+    for (let ano = 0; ano <= t; ano++) {
+      if (ano > 0) {
+        // Aplicar juros anuais
+        saldoComAporte = saldoComAporte * (1 + i);
+        saldoSemAporte = saldoSemAporte * (1 + i);
+        
+        // Adicionar aportes mensais (12 meses)
+        if (aporteMensal > 0) {
+          for (let mes = 0; mes < 12; mes++) {
+            saldoComAporte += aporteMensal;
+            totalAportes += aporteMensal;
+          }
+        }
+      }
+      
+      evolucao.push({
+        ano: ano,
+        saldoComAporte: saldoComAporte,
+        saldoSemAporte: saldoSemAporte,
+        totalInvestido: totalAportes,
+        jurosAcumulados: saldoComAporte - totalAportes
+      });
+    }
+    
+    // Juros simples para comparação: J = C × i × t
+    const jurosSimples = C * i * t;
+    const montanteSimples = C + jurosSimples;
+    
+    setJurosResult({
+      capitalInicial: C,
+      taxaJuros: i * 100,
+      tempo: t,
+      aporteMensal: aporteMensal,
+      montanteFinal: saldoComAporte,
+      totalInvestido: totalAportes,
+      jurosGanhos: saldoComAporte - totalAportes,
+      montanteSimples: montanteSimples,
+      jurosSimples: jurosSimples,
+      evolucao: evolucao
+    });
+  };
+
   // Preparar dados para o gráfico
   const chartData = analysis ? investmentForm.cash_flows.map((_, index) => ({
     periodo: `Ano ${index + 1}`,
