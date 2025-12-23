@@ -33,6 +33,7 @@ function App() {
           <Route path="/indicators" element={<Indicators />} />
           <Route path="/labor-rights" element={<LaborRights />} />
           <Route path="/investments" element={<Investments />} />
+          <Route path="/juros-compostos" element={<JurosCompostos />} />
         </Routes>
       </Layout>
     </BrowserRouter>
