@@ -41,8 +41,10 @@ const JurosCompostos = () => {
       });
     }
     
-    const jurosSimples = C * i * t;
-    const montanteSimples = C + jurosSimples;
+    // Cálculo correto de juros simples
+    // Se há aportes, não faz sentido comparar com juros simples tradicional
+    // Melhor comparar com o total investido (sem juros)
+    const jurosGanhos = saldoComAporte - totalAportes;
     
     setJurosResult({
       capitalInicial: C,
@@ -51,9 +53,7 @@ const JurosCompostos = () => {
       aporteMensal: aporteMensal,
       montanteFinal: saldoComAporte,
       totalInvestido: totalAportes,
-      jurosGanhos: saldoComAporte - totalAportes,
-      montanteSimples: montanteSimples,
-      jurosSimples: jurosSimples,
+      jurosGanhos: jurosGanhos,
       evolucao: evolucao
     });
   };
