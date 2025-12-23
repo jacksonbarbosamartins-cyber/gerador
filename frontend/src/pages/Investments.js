@@ -720,6 +720,7 @@ const Investments = () => {
                 </div>
               </div>
             </div>
+          </div>
           )}
         </div>
       )}
