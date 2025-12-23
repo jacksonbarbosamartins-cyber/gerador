@@ -721,8 +721,8 @@ const Investments = () => {
               </div>
             </div>
           )}
+          </div>
         </div>
-      )}
       )}
 
       {/* Modal Novo Investimento */}
