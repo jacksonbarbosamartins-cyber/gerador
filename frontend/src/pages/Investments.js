@@ -3,11 +3,21 @@ import { api, formatMoney } from '../utils/api';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 const Investments = () => {
+  const [view, setView] = useState('payback'); // payback ou juros-compostos
   const [investments, setInvestments] = useState([]);
   const [selectedInvestment, setSelectedInvestment] = useState(null);
   const [analysis, setAnalysis] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(true);
+  
+  // Estado para Juros Compostos
+  const [jurosForm, setJurosForm] = useState({
+    capital_inicial: 10000,
+    taxa_juros: 10,
+    tempo: 5,
+    aporte_mensal: 0
+  });
+  const [jurosResult, setJurosResult] = useState(null);
   
   const [investmentForm, setInvestmentForm] = useState({
     name: '',
