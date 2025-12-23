@@ -13,6 +13,7 @@ import DRE from './pages/DRE';
 import Indicators from './pages/Indicators';
 import LaborRights from './pages/LaborRights';
 import Investments from './pages/Investments';
+import JurosCompostos from './pages/JurosCompostos';
 import './App.css';
 
 function App() {
