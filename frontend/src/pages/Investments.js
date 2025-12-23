@@ -723,6 +723,7 @@ const Investments = () => {
           )}
         </div>
       )}
+      )}
 
       {/* Modal Novo Investimento */}
       {showModal && (
