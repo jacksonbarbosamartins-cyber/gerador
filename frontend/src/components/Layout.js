@@ -15,6 +15,7 @@ const Layout = ({ children }) => {
     { path: '/service-costs', label: 'Custos por Serviços', icon: '🔗' },
     { path: '/accounting', label: 'Lançamentos Contábeis', icon: '📒' },
     { path: '/investments', label: 'Análise de Investimentos', icon: '💎' },
+    { path: '/juros-compostos', label: 'Juros Compostos', icon: '💹' },
     { path: '/dre', label: 'DRE', icon: '📈' },
     { path: '/indicators', label: 'Indicadores', icon: '📉' },
     { path: '/labor-rights', label: 'Direitos Trabalhistas', icon: '⚖️' },
