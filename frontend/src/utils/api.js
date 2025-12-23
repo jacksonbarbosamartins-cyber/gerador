@@ -72,6 +72,12 @@ export const api = {
   getLedger: (accountId) => axiosInstance.get(`${API}/ledger/${accountId}`),
   getTrialBalance: () => axiosInstance.get(`${API}/trial-balance`),
   getBalanceSheet: () => axiosInstance.get(`${API}/balance-sheet`),
+  
+  // Investments
+  getInvestments: () => axiosInstance.get(`${API}/investments`),
+  createInvestment: (data) => axiosInstance.post(`${API}/investments`, data),
+  getInvestmentAnalysis: (id) => axiosInstance.get(`${API}/investments/${id}`),
+  deleteInvestment: (id) => axiosInstance.delete(`${API}/investments/${id}`),
 };
 
 export const formatMoney = (value) => {
