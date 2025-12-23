@@ -825,6 +825,5 @@ const Investments = () => {
     </div>
   );
 };
-};
 
 export default Investments;
