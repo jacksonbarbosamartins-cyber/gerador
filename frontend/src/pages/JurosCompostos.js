@@ -209,22 +209,22 @@ const JurosCompostos = () => {
           </div>
 
           <div className="card shadow-xl">
-            <h3 className="text-2xl font-bold text-gray-800 mb-4">⚖️ Comparação: Juros Simples vs Compostos</h3>
+            <h3 className="text-2xl font-bold text-gray-800 mb-4">⚖️ Comparação: Sem Juros vs Com Juros Compostos</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-red-50 p-6 rounded-lg">
-                <h4 className="font-bold text-red-700 mb-3">📉 Juros Simples</h4>
-                <p className="text-sm text-gray-600 mb-2">J = C × i × t</p>
-                <p className="text-2xl font-bold text-red-600 mb-2">
-                  {formatMoney(jurosResult.montanteSimples)}
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h4 className="font-bold text-gray-700 mb-3">📊 Sem Juros (Total Investido)</h4>
+                <p className="text-sm text-gray-600 mb-2">Capital Inicial + Aportes Mensais</p>
+                <p className="text-2xl font-bold text-gray-600 mb-2">
+                  {formatMoney(jurosResult.totalInvestido)}
                 </p>
                 <p className="text-sm text-gray-600">
-                  Juros: {formatMoney(jurosResult.jurosSimples)}
+                  Sem rendimento
                 </p>
               </div>
               
               <div className="bg-green-50 p-6 rounded-lg">
-                <h4 className="font-bold text-green-700 mb-3">📈 Juros Compostos</h4>
-                <p className="text-sm text-gray-600 mb-2">M = C × (1 + i)<sup>t</sup></p>
+                <h4 className="font-bold text-green-700 mb-3">📈 Com Juros Compostos</h4>
+                <p className="text-sm text-gray-600 mb-2">M = C × (1 + i)<sup>t</sup> + Aportes</p>
                 <p className="text-2xl font-bold text-green-600 mb-2">
                   {formatMoney(jurosResult.montanteFinal)}
                 </p>
@@ -236,10 +236,19 @@ const JurosCompostos = () => {
             
             <div className="mt-4 p-4 bg-green-100 rounded-lg text-center">
               <p className="text-lg font-bold text-green-700">
-                💰 Você ganha {formatMoney(jurosResult.montanteFinal - jurosResult.montanteSimples)} a MAIS com juros compostos!
+                💰 Você ganha {formatMoney(jurosResult.jurosGanhos)} com juros compostos!
               </p>
               <p className="text-sm text-gray-600 mt-1">
-                Isso representa {(((jurosResult.montanteFinal - jurosResult.montanteSimples) / jurosResult.montanteSimples) * 100).toFixed(1)}% a mais de ganho!
+                Isso representa {((jurosResult.jurosGanhos / jurosResult.totalInvestido) * 100).toFixed(1)}% de retorno sobre o investido!
+              </p>
+            </div>
+            
+            <div className="mt-4 p-4 bg-blue-50 rounded-lg">
+              <p className="text-sm text-gray-700">
+                <strong>💡 Explicação:</strong><br/>
+                • <strong>Sem Juros:</strong> Você investiu R$ {formatMoney(jurosResult.capitalInicial)} + R$ {formatMoney(jurosResult.aporteMensal)}/mês por {jurosResult.tempo} anos = R$ {formatMoney(jurosResult.totalInvestido)}<br/>
+                • <strong>Com Juros Compostos:</strong> O dinheiro trabalha para você! Cada mês o saldo rende {jurosResult.taxaJuros}% ao ano<br/>
+                • <strong>Resultado:</strong> Você termina com R$ {formatMoney(jurosResult.montanteFinal)} em vez de R$ {formatMoney(jurosResult.totalInvestido)}
               </p>
             </div>
           </div>
