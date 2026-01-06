@@ -1374,6 +1374,55 @@ async def delete_investment(inv_id: str):
         raise HTTPException(status_code=404, detail="Investimento não encontrado")
     return {"message": "Investimento deletado"}
 
+# ============ ENDPOINTS DE NOTAS FISCAIS ============
+
+@api_router.post("/notas-fiscais", response_model=NotaFiscal)
+async def create_nota_fiscal(input: NotaFiscalCreate):
+    # Gerar número sequencial
+    last_nota = await db.notas_fiscais.find_one(sort=[("numero", -1)])
+    numero = (last_nota["numero"] + 1) if last_nota else 1
+    
+    nota = NotaFiscal(
+        numero=numero,
+        data_emissao=datetime.now().strftime("%d/%m/%Y"),
+        **input.model_dump()
+    )
+    doc = nota.model_dump()
+    await db.notas_fiscais.insert_one(doc)
+    return nota
+
+@api_router.get("/notas-fiscais", response_model=List[NotaFiscal])
+async def get_notas_fiscais():
+    notas = await db.notas_fiscais.find({}, {"_id": 0}).sort("numero", -1).to_list(1000)
+    return notas
+
+@api_router.get("/notas-fiscais/{nota_id}")
+async def get_nota_fiscal(nota_id: str):
+    nota = await db.notas_fiscais.find_one({"id": nota_id}, {"_id": 0})
+    if not nota:
+        raise HTTPException(status_code=404, detail="Nota fiscal não encontrada")
+    return nota
+
+@api_router.get("/notas-fiscais/{nota_id}/pdf")
+async def download_nota_fiscal_pdf(nota_id: str):
+    nota = await db.notas_fiscais.find_one({"id": nota_id}, {"_id": 0})
+    if not nota:
+        raise HTTPException(status_code=404, detail="Nota fiscal não encontrada")
+    
+    pdf_buffer = generate_nota_fiscal_pdf(nota)
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=nota_fiscal_{nota['numero']}.pdf"}
+    )
+
+@api_router.delete("/notas-fiscais/{nota_id}")
+async def delete_nota_fiscal(nota_id: str):
+    result = await db.notas_fiscais.delete_one({"id": nota_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Nota fiscal não encontrada")
+    return {"message": "Nota fiscal deletada"}
+
 # Balanço Patrimonial
 @api_router.get("/balance-sheet")
 async def get_balance_sheet():
