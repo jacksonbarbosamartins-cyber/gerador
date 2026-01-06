@@ -160,6 +160,45 @@ class InvestmentCreate(BaseModel):
     cash_flows: List[float]
     discount_rate: float
 
+# ============ MODELOS DE NOTAS FISCAIS ============
+class NotaFiscal(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    numero: int
+    tipo: str  # "servico_prestado", "servico_tomado", "compra", "venda"
+    data_emissao: str
+    # Dados do emitente/destinatário
+    nome_cliente: str
+    cpf_cnpj: str
+    endereco: str
+    # Itens/Serviços
+    descricao: str
+    valor_total: float
+    # Impostos
+    iss: float = 0.0
+    cofins: float = 0.0
+    pis: float = 0.0
+    ir: float = 0.0
+    csll: float = 0.0
+    inss: float = 0.0
+    # Observações
+    observacoes: str = ""
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+class NotaFiscalCreate(BaseModel):
+    tipo: str
+    nome_cliente: str
+    cpf_cnpj: str
+    endereco: str
+    descricao: str
+    valor_total: float
+    iss: float = 0.0
+    cofins: float = 0.0
+    pis: float = 0.0
+    ir: float = 0.0
+    csll: float = 0.0
+    inss: float = 0.0
+    observacoes: str = ""
+
 # ============ MODELOS CONTÁBEIS (Livro Razão) ============
 class Account(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
