@@ -78,6 +78,12 @@ export const api = {
   createInvestment: (data) => axiosInstance.post(`${API}/investments`, data),
   getInvestmentAnalysis: (id) => axiosInstance.get(`${API}/investments/${id}`),
   deleteInvestment: (id) => axiosInstance.delete(`${API}/investments/${id}`),
+  
+  // Notas Fiscais
+  getNotasFiscais: () => axiosInstance.get(`${API}/notas-fiscais`),
+  createNotaFiscal: (data) => axiosInstance.post(`${API}/notas-fiscais`, data),
+  getNotaFiscal: (id) => axiosInstance.get(`${API}/notas-fiscais/${id}`),
+  deleteNotaFiscal: (id) => axiosInstance.delete(`${API}/notas-fiscais/${id}`),
 };
 
 export const formatMoney = (value) => {
