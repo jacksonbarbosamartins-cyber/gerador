@@ -498,6 +498,189 @@ def generate_dre_pdf(dre_dict: dict, period_label: str = "Período") -> BytesIO:
     buffer.seek(0)
     return buffer
 
+def generate_nota_fiscal_pdf(nota: dict) -> BytesIO:
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=15*mm, leftMargin=15*mm, topMargin=15*mm, bottomMargin=15*mm)
+    elems = []
+    
+    # Estilos
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle('title', 
+        fontSize=18, 
+        alignment=1, 
+        textColor=colors.HexColor("#1E3A8A"),
+        fontName='Helvetica-Bold',
+        spaceAfter=12
+    )
+    
+    # Tipo de nota
+    tipo_map = {
+        "servico_prestado": "NOTA FISCAL DE SERVIÇO - PRESTADO",
+        "servico_tomado": "NOTA FISCAL DE SERVIÇO - TOMADO",
+        "compra": "NOTA FISCAL DE COMPRA",
+        "venda": "NOTA FISCAL DE VENDA"
+    }
+    
+    elems.append(Paragraph(tipo_map.get(nota['tipo'], 'NOTA FISCAL'), title_style))
+    elems.append(Paragraph(f"Nº {nota['numero']}", ParagraphStyle('subtitle', fontSize=12, alignment=1, spaceAfter=12)))
+    elems.append(Spacer(1, 10))
+    
+    # Dados da empresa (emitente)
+    empresa_data = [
+        ["EMITENTE"],
+        ["Razão Social:", "Empresa Exemplo LTDA"],
+        ["CNPJ:", "00.000.000/0001-00"],
+        ["Endereço:", "Rua Exemplo, 123 - Centro - Cidade/UF"]
+    ]
+    
+    empresa_table = Table(empresa_data, colWidths=[40*mm, 140*mm])
+    empresa_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A8A")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 11),
+        ("FONTNAME", (0, 1), (0, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 1), (-1, -1), 9),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elems.append(empresa_table)
+    elems.append(Spacer(1, 10))
+    
+    # Dados do cliente/destinatário
+    cliente_data = [
+        ["DESTINATÁRIO" if nota['tipo'] in ['servico_prestado', 'venda'] else "FORNECEDOR"],
+        ["Nome/Razão Social:", nota['nome_cliente']],
+        ["CPF/CNPJ:", nota['cpf_cnpj']],
+        ["Endereço:", nota['endereco']]
+    ]
+    
+    cliente_table = Table(cliente_data, colWidths=[40*mm, 140*mm])
+    cliente_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#059669")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 11),
+        ("FONTNAME", (0, 1), (0, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 1), (-1, -1), 9),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elems.append(cliente_table)
+    elems.append(Spacer(1, 10))
+    
+    # Data de emissão
+    data_table = Table([["Data de Emissão:", nota['data_emissao']]], colWidths=[40*mm, 140*mm])
+    data_table.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (0, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elems.append(data_table)
+    elems.append(Spacer(1, 10))
+    
+    # Descrição dos serviços/produtos
+    desc_data = [
+        ["DESCRIÇÃO DOS SERVIÇOS/PRODUTOS"],
+        [nota['descricao']]
+    ]
+    
+    desc_table = Table(desc_data, colWidths=[180*mm])
+    desc_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 10),
+        ("FONTSIZE", (0, 1), (-1, -1), 9),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elems.append(desc_table)
+    elems.append(Spacer(1, 10))
+    
+    # Cálculo dos impostos
+    impostos_data = [
+        ["DISCRIMINAÇÃO DOS IMPOSTOS", "VALOR"],
+        ["Valor Bruto", money(nota['valor_total'])],
+    ]
+    
+    total_impostos = 0.0
+    if nota.get('iss', 0) > 0:
+        impostos_data.append(["(-) ISS", money(nota['iss'])])
+        total_impostos += nota['iss']
+    if nota.get('cofins', 0) > 0:
+        impostos_data.append(["(-) COFINS", money(nota['cofins'])])
+        total_impostos += nota['cofins']
+    if nota.get('pis', 0) > 0:
+        impostos_data.append(["(-) PIS", money(nota['pis'])])
+        total_impostos += nota['pis']
+    if nota.get('ir', 0) > 0:
+        impostos_data.append(["(-) IR", money(nota['ir'])])
+        total_impostos += nota['ir']
+    if nota.get('csll', 0) > 0:
+        impostos_data.append(["(-) CSLL", money(nota['csll'])])
+        total_impostos += nota['csll']
+    if nota.get('inss', 0) > 0:
+        impostos_data.append(["(-) INSS", money(nota['inss'])])
+        total_impostos += nota['inss']
+    
+    valor_liquido = nota['valor_total'] - total_impostos
+    impostos_data.append(["VALOR LÍQUIDO", money(valor_liquido)])
+    
+    impostos_table = Table(impostos_data, colWidths=[140*mm, 40*mm])
+    impostos_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 10),
+        ("FONTSIZE", (0, 1), (-1, -2), 9),
+        ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#059669")),
+        ("TEXTCOLOR", (0, -1), (-1, -1), colors.white),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, -1), (-1, -1), 11),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elems.append(impostos_table)
+    elems.append(Spacer(1, 10))
+    
+    # Observações
+    if nota.get('observacoes'):
+        obs_data = [
+            ["OBSERVAÇÕES"],
+            [nota['observacoes']]
+        ]
+        obs_table = Table(obs_data, colWidths=[180*mm])
+        obs_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, 0), 10),
+            ("FONTSIZE", (0, 1), (-1, -1), 8),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        elems.append(obs_table)
+    
+    doc.build(elems)
+    buffer.seek(0)
+    return buffer
+
 # ============ ENDPOINTS ============
 
 @api_router.get("/")
