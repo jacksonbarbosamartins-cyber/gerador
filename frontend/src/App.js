@@ -35,6 +35,7 @@ function App() {
           <Route path="/labor-rights" element={<LaborRights />} />
           <Route path="/investments" element={<Investments />} />
           <Route path="/juros-compostos" element={<JurosCompostos />} />
+          <Route path="/notas-fiscais" element={<NotasFiscais />} />
         </Routes>
       </Layout>
     </BrowserRouter>
