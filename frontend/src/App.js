@@ -14,6 +14,7 @@ import Indicators from './pages/Indicators';
 import LaborRights from './pages/LaborRights';
 import Investments from './pages/Investments';
 import JurosCompostos from './pages/JurosCompostos';
+import NotasFiscais from './pages/NotasFiscais';
 import './App.css';
 
 function App() {
